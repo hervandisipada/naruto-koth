@@ -4,3 +4,4 @@ __pycache__/
 
 scratch/
 api/config.local.php
+bot/config.json

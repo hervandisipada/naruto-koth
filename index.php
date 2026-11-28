@@ -1749,20 +1749,25 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     function interleaveVipFree(vipPlayers, freePlayers, vipConsecutiveCount = 0) {
       const result = [];
-      let vipIndex = 0;
-      let freeIndex = 0;
-      let consecutive = vipConsecutiveCount;
+      let vIdx = 0;
+      let fIdx = 0;
 
-      while (vipIndex < vipPlayers.length || freeIndex < freePlayers.length) {
-        if (vipIndex < vipPlayers.length && (consecutive < 2 || freeIndex >= freePlayers.length)) {
-          result.push(vipPlayers[vipIndex++]);
-          consecutive++;
-        } else if (freeIndex < freePlayers.length) {
-          result.push(freePlayers[freeIndex++]);
-          consecutive = 0;
-        } else if (vipIndex < vipPlayers.length) {
-          result.push(vipPlayers[vipIndex++]);
-          consecutive++;
+      // Jatah VIP ronde pertama sebelum giliran 1x FREE (maksimal 3x VIP berturut-turut)
+      const firstBlockVipCount = Math.max(0, 3 - (vipConsecutiveCount || 0));
+      if (firstBlockVipCount > 0) {
+        for (let i = 0; i < firstBlockVipCount && vIdx < vipPlayers.length; i++) {
+          result.push(vipPlayers[vIdx++]);
+        }
+      }
+
+      while (vIdx < vipPlayers.length || fIdx < freePlayers.length) {
+        // Giliran 1x FREE
+        if (fIdx < freePlayers.length) {
+          result.push(freePlayers[fIdx++]);
+        }
+        // Giliran 3x VIP
+        for (let i = 0; i < 3 && vIdx < vipPlayers.length; i++) {
+          result.push(vipPlayers[vIdx++]);
         }
       }
       return result;
@@ -1780,6 +1785,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         else if (t === 'VIP') vipPlayers.push(p);
         else freePlayers.push(p);
       });
+
+      if (freePlayers.length === 0) {
+        st.vipConsecutiveCount = 0;
+      }
 
       const interleaved = interleaveVipFree(vipPlayers, freePlayers, st.vipConsecutiveCount || 0);
       st.queue = [...fastPlayers, ...interleaved];

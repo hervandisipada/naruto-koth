@@ -409,22 +409,28 @@ function checkDuplicateInQueue(string $playerName, array $state): ?string
 function interleaveVipFreePhp(array $vipPlayers, array $freePlayers, int $vipConsecutiveCount = 0): array
 {
     $result = [];
-    $vipIndex = 0;
-    $freeIndex = 0;
-    $consecutive = $vipConsecutiveCount;
+    $vIdx = 0;
+    $fIdx = 0;
     $vipCount = count($vipPlayers);
     $freeCount = count($freePlayers);
 
-    while ($vipIndex < $vipCount || $freeIndex < $freeCount) {
-        if ($vipIndex < $vipCount && ($consecutive < 2 || $freeIndex >= $freeCount)) {
-            $result[] = $vipPlayers[$vipIndex++];
-            $consecutive++;
-        } elseif ($freeIndex < $freeCount) {
-            $result[] = $freePlayers[$freeIndex++];
-            $consecutive = 0;
-        } elseif ($vipIndex < $vipCount) {
-            $result[] = $vipPlayers[$vipIndex++];
-            $consecutive++;
+    // Jatah VIP ronde pertama sebelum giliran 1x FREE (maksimal 3x VIP berturut-turut)
+    $firstBlockVipCount = max(0, 3 - $vipConsecutiveCount);
+
+    if ($firstBlockVipCount > 0) {
+        for ($i = 0; $i < $firstBlockVipCount && $vIdx < $vipCount; $i++) {
+            $result[] = $vipPlayers[$vIdx++];
+        }
+    }
+
+    while ($vIdx < $vipCount || $fIdx < $freeCount) {
+        // Giliran 1x FREE
+        if ($fIdx < $freeCount) {
+            $result[] = $freePlayers[$fIdx++];
+        }
+        // Giliran 3x VIP
+        for ($i = 0; $i < 3 && $vIdx < $vipCount; $i++) {
+            $result[] = $vipPlayers[$vIdx++];
         }
     }
 
@@ -451,6 +457,10 @@ function sortQueuePhp(array &$state): void
         } else {
             $freePlayers[] = $p;
         }
+    }
+
+    if (empty($freePlayers)) {
+        $state['vipConsecutiveCount'] = 0;
     }
 
     $consecutive = (int)($state['vipConsecutiveCount'] ?? 0);

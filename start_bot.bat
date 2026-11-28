@@ -18,7 +18,27 @@ set /p USER_INPUT="Masukkan username TikTok host (Tekan ENTER untuk default @%HO
 if not "%USER_INPUT%"=="" set HOST_NAME=%USER_INPUT%
 
 echo.
-echo Menghubungkan ke live @%HOST_NAME%...
+echo [1/2] Memeriksa service database & server lokal...
+tasklist /FI "IMAGENAME eq mysqld.exe" 2>NUL | find /I /N "mysqld.exe">NUL
+if %ERRORLEVEL% NEQ 0 (
+    echo [INFO] Menyalakan service MySQL XAMPP...
+    start "" /B "c:\xampp\mysql\bin\mysqld.exe" --defaults-file=c:\xampp\mysql\bin\my.ini --standalone
+    timeout /t 2 /nobreak >nul
+) else (
+    echo [OK] MySQL lokal sudah aktif.
+)
+
+tasklist /FI "IMAGENAME eq httpd.exe" 2>NUL | find /I /N "httpd.exe">NUL
+if %ERRORLEVEL% NEQ 0 (
+    echo [INFO] Menyalakan service Apache XAMPP...
+    start "" /B "c:\xampp\apache\bin\httpd.exe"
+    timeout /t 2 /nobreak >nul
+) else (
+    echo [OK] Apache server sudah aktif.
+)
+
+echo.
+echo [2/2] Menghubungkan bot ke live @%HOST_NAME%...
 echo Tekan Ctrl + C untuk menghentikan bot.
 echo.
 

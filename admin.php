@@ -5603,7 +5603,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       while (vIdx < vipList.length || fIdx < freeList.length) {
         // Giliran 1x FREE
-        for (let i = 0; i < 1 && fIdx < freeList.length; i++) {
+        if (fIdx < freeList.length) {
           result.push(freeList[fIdx++]);
         }
         // Giliran 3x VIP
@@ -5627,6 +5627,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         else if (pTier === 'VIP') vipPlayers.push(p);
         else freePlayers.push(p);
       });
+
+      if (freePlayers.length === 0) {
+        state.vipConsecutiveCount = 0;
+      }
 
       const interleaved = interleaveVipFree(vipPlayers, freePlayers, state.vipConsecutiveCount || 0);
       state.queue = [...fastPlayers, ...interleaved];
@@ -7048,8 +7052,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       player.ws = (player.ws !== undefined && player.ws !== null) ? player.ws : 0;
 
       // Update Aturan Mutlak Hitungan Naik Arena:
+      const hasFreeInQueue = state.queue.some(p => getTierLabel(p.type) === 'FREE');
       if (pTier === 'VIP') {
-        state.vipConsecutiveCount = Math.min(3, (state.vipConsecutiveCount || 0) + 1);
+        if (hasFreeInQueue) {
+          state.vipConsecutiveCount = Math.min(3, (state.vipConsecutiveCount || 0) + 1);
+        } else {
+          state.vipConsecutiveCount = 0; // Jika tidak ada FREE di antrean, reset ke 0 agar saat FREE baru daftar, dia tetap dapat jatah setelah 3x VIP (nomor 4)
+        }
       } else if (pTier === 'FREE') {
         state.vipConsecutiveCount = 0; // Reset ke 0 karena FREE sudah naik!
       }

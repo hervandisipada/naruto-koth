@@ -1298,7 +1298,7 @@ include __DIR__ . '/includes/sidebar.php';
 
       while (vIdx < vipList.length || fIdx < freeList.length) {
         // Giliran 1x FREE
-        for (let i = 0; i < 1 && fIdx < freeList.length; i++) {
+        if (fIdx < freeList.length) {
           result.push(freeList[fIdx++]);
         }
         // Giliran 3x VIP
@@ -1646,7 +1646,8 @@ include __DIR__ . '/includes/sidebar.php';
           else freePlayers.push(p);
         });
 
-        const interleavedVipFree = interleaveVipFree(vipPlayers, freePlayers, state.vipConsecutiveCount || 0);
+        const curStreak = freePlayers.length === 0 ? 0 : (state.vipConsecutiveCount || 0);
+        const interleavedVipFree = interleaveVipFree(vipPlayers, freePlayers, curStreak);
         const qList = [...fastPlayers, ...interleavedVipFree];
 
         qTotal.innerText = `${qList.length} Pemain`;

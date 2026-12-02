@@ -72,13 +72,39 @@ async function registerPlayer(room, body) {
   }
 
   const name = String(input.name || "").trim();
-  const char = String(input.char || "").trim();
+  const submittedChar = String(input.char || "");
   const tier = String(input.type || "FREE").trim().toUpperCase();
   const ticketMode = String(input.ticketMode || "1v1").trim().toUpperCase();
-  const note = String(input.note || "").trim();
+  const note = String(input.note == null ? "" : input.note);
+  const hasCharNames = Object.prototype.hasOwnProperty.call(input, "charNames");
+  if (hasCharNames && (!Array.isArray(input.charNames) || input.charNames.some((entry) => typeof entry !== "string"))) {
+    return { error: "Nama karakter tidak valid.", status: 400 };
+  }
+  const submittedCharNames = hasCharNames ? input.charNames : [];
+  const wholeCharacter = characters.find((character) =>
+    [character.name, character.short1v1].some((candidate) => normalizeCharacter(candidate) === normalizeCharacter(submittedChar)),
+  );
+  const legacyCharacters = wholeCharacter
+    ? [submittedChar]
+    : submittedChar.split("/").map((character) => character.trim()).filter(Boolean);
+  const selectedCharacters = hasCharNames ? submittedCharNames : legacyCharacters;
+  const charNames = hasCharNames
+    ? submittedCharNames
+    : selectedCharacters.map((selected) => {
+      const normalized = normalizeCharacter(selected);
+      return characters.find((character) =>
+        [character.name, character.short1v1].some((candidate) => normalizeCharacter(candidate) === normalized),
+      )?.name || selected;
+    });
+  const char = ticketMode === "1V1"
+    ? (submittedChar || charNames[0] || "")
+    : charNames.join(" / ");
+  const hasCharNotes = Object.prototype.hasOwnProperty.call(input, "charNotes");
+  const charNotes = hasCharNotes && Array.isArray(input.charNotes)
+    ? input.charNotes.map((entry) => typeof entry === "string" ? entry : "")
+    : [];
   const matchesLeft = Number(input.matchesLeft || 1);
-  const selectedCharacters = char.split("/").map((character) => character.trim()).filter(Boolean);
-  if (!name || name.length > 120 || !char || char.length > 255 || note.length > 500) {
+  if (!name || name.length > 120 || !char || char.length > 255 || submittedChar.length > 255 || note.length > 500) {
     return { error: "Nama, karakter, atau catatan tidak valid.", status: 400 };
   }
   if (!TIERS.has(tier) || !MODES.has(ticketMode) || !Number.isInteger(matchesLeft) || matchesLeft < 1 || matchesLeft > 20) {
@@ -87,16 +113,25 @@ async function registerPlayer(room, body) {
   const requiredCharacterCount = ticketMode === "1V1" ? [1] : ticketMode === "DUO" ? [2] : [2, 3];
   if (
     !requiredCharacterCount.includes(selectedCharacters.length) ||
-    selectedCharacters.some((character) => !VALID_CHARACTER_NAMES.has(normalizeCharacter(character)))
+    selectedCharacters.some((character) =>
+      !character.trim() || !VALID_CHARACTER_NAMES.has(normalizeCharacter(character)),
+    )
   ) {
     return { error: "Karakter tidak sesuai dengan roster atau mode pertandingan.", status: 400 };
+  }
+  if (
+    (hasCharNotes && (!Array.isArray(input.charNotes) || input.charNotes.some((entry) => typeof entry !== "string"))) ||
+    (hasCharNotes && charNotes.length !== selectedCharacters.length) ||
+    charNotes.some((entry) => entry.length > 300)
+  ) {
+    return { error: "Catatan per karakter tidak valid.", status: 400 };
   }
   if (selectedCharacters.some((character) => BANNED_CHARACTER_NAMES.has(normalizeCharacter(character)))) {
     return { error: "Karakter tersebut tidak dapat dipilih.", status: 400 };
   }
   if (
     tier === "FREE" &&
-    char.split("/").some((character) => FREE_LOCKED_CHARACTER_NAMES.has(normalizeCharacter(character)))
+    selectedCharacters.some((character) => FREE_LOCKED_CHARACTER_NAMES.has(normalizeCharacter(character)))
   ) {
     return { error: "Karakter tersebut hanya tersedia untuk VIP/SROBOT.", status: 400 };
   }
@@ -124,7 +159,9 @@ async function registerPlayer(room, body) {
     id: `${tier === "FREE" ? "pl" : "pnd"}_${randomUUID()}`,
     name,
     char,
+    charNames,
     note,
+    charNotes,
     matchesLeft,
     ws: 0,
     type: tier,

@@ -1017,10 +1017,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
           <!-- Grid Karakter A-Z -->
           <div class="char-grid-container" id="paid-char-grid"></div>
-          <div class="form-group">
-            <label class="form-label" for="paid-note-input">Catatan (opsional)</label>
-            <textarea id="paid-note-input" class="form-control" rows="2" maxlength="300" placeholder="Catatan untuk admin / overlay..."></textarea>
-          </div>
+          <div id="paid-note-fields"></div>
         </div>
 
         <!-- LANGKAH 3: PILIH JUMLAH MATCH -->
@@ -1223,56 +1220,101 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     let paidCurrentStep = 1;
     let paidSelectedTier = 'VIP';
     let paidSlots = [
-      { char: null },
-      { char: null },
-      { char: null }
+      { char: null, note: '' },
+      { char: null, note: '' },
+      { char: null, note: '' }
     ];
     let paidActiveSlot = 0;
     let paidTimCount = 3; // 2 or 3 for TIM mode
     let paidMatchCount = 1;
     let paidAlphaFilter = 'ALL';
     let submittedPaidPlayerId = null;
+    let paidFormMode = '1v1';
+
+    function getPaidMode() {
+      const mode = String(state.masterMode || '1v1').toUpperCase();
+      if (mode === 'DUO') return 'DUO';
+      if (mode === 'TIM' || mode === 'TRIO') return 'TIM';
+      return '1v1';
+    }
 
     function getPaidActiveSlotCount() {
-      const mode = (state.masterMode || '1v1').toUpperCase();
+      const mode = getPaidMode();
       if (mode === 'DUO') return 2;
-      if (mode === 'TIM' || mode === 'TRIO') return paidTimCount;
+      if (mode === 'TIM') return Math.min(3, Math.max(2, paidTimCount));
       return 1;
     }
 
     function getPaidSlotLabel(idx) {
-      const mode = (state.masterMode || '1v1').toUpperCase();
+      const mode = getPaidMode();
       if (mode === 'DUO') {
         return idx === 0 ? 'Leader' : 'Support';
       }
-      if (mode === 'TIM' || mode === 'TRIO') {
+      if (mode === 'TIM') {
         if (idx === 0) return 'Leader';
         return `Support ${idx}`;
       }
       return 'Karakter Utama';
     }
 
+    function getPaidCharNotes() {
+      return paidSlots.slice(0, getPaidActiveSlotCount())
+        .filter(slot => slot && slot.char)
+        .map(slot => String(slot.note == null ? '' : slot.note));
+    }
+
+    function getPaidNotesSummary() {
+      const slots = paidSlots.slice(0, getPaidActiveSlotCount()).filter(slot => slot && slot.char);
+      return slots.map(slot => {
+        const note = String(slot.note == null ? '' : slot.note);
+        if (!note.trim()) return '';
+        const charName = slot.char.name;
+        return `${charName}: ${note}`;
+      }).filter(Boolean).join(' | ') || '-';
+    }
+
+    function renderPaidNoteFields() {
+      const container = document.getElementById('paid-note-fields');
+      if (!container) return;
+      const totalSlots = getPaidActiveSlotCount();
+      container.innerHTML = paidSlots.slice(0, totalSlots).map((slot, idx) => {
+        if (!slot) paidSlots[idx] = { char: null, note: '' };
+        const currentSlot = paidSlots[idx];
+        const role = getPaidSlotLabel(idx);
+        const charName = currentSlot.char ? ` (${currentSlot.char.name})` : '';
+        return `
+          <div class="form-group">
+            <label class="form-label" for="paid-note-${idx}">Catatan Slot ${idx + 1} • ${role}${escapeHtml(charName)} (opsional)</label>
+            <textarea id="paid-note-${idx}" class="form-control" rows="2" maxlength="300"
+              placeholder="Catatan untuk karakter slot ${idx + 1}..."
+              oninput="paidSlots[${idx}].note=this.value">${escapeHtml(currentSlot.note || '')}</textarea>
+          </div>
+        `;
+      }).join('');
+    }
+
     function openPaidModal(tier = 'VIP') {
       paidCurrentStep = 1;
       paidSelectedTier = (tier === 'SROBOT' || tier === 'SB') ? 'SROBOT' : 'VIP';
       paidSlots = [
-        { char: null },
-        { char: null },
-        { char: null }
+        { char: null, note: '' },
+        { char: null, note: '' },
+        { char: null, note: '' }
       ];
       paidActiveSlot = 0;
       paidTimCount = 3;
       paidMatchCount = 1;
+      paidFormMode = getPaidMode();
 
       document.getElementById('paid-name-input').value = '';
       document.getElementById('paid-name-warning').style.display = 'none';
       document.getElementById('paid-char-search').value = '';
-      document.getElementById('paid-note-input').value = '';
       paidAlphaFilter = 'ALL';
 
       setPaidTier(paidSelectedTier);
       setPaidMatches(1);
       buildPaidAlphabetBar();
+      renderPaidNoteFields();
       renderPaidSlotTabs();
       renderPaidCharGrid();
       goToPaidStep(1);
@@ -1288,13 +1330,25 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       const tabsBar = document.getElementById('paid-slot-tabs');
       const timBar = document.getElementById('paid-tim-flex-bar');
       const banner = document.getElementById('paid-mode-banner-text');
-      const mode = (state.masterMode || '1v1').toUpperCase();
+      const mode = getPaidMode();
+      if (paidFormMode !== mode) {
+        paidFormMode = mode;
+        paidSlots = [
+          { char: null, note: '' },
+          { char: null, note: '' },
+          { char: null, note: '' }
+        ];
+        paidTimCount = 3;
+        paidActiveSlot = 0;
+      }
       const count = getPaidActiveSlotCount();
+      if (paidActiveSlot >= count) paidActiveSlot = 0;
+      renderPaidNoteFields();
 
       if (banner) {
         if (mode === 'DUO') {
           banner.innerText = '⚔️ Mode: DUO (2 Karakter - Leader & Support)';
-        } else if (mode === 'TIM' || mode === 'TRIO') {
+        } else if (mode === 'TIM') {
           banner.innerText = `👑 Mode: TIM (${paidTimCount} Karakter - ${paidTimCount === 2 ? 'Leader + 1 Support' : 'Leader + 2 Support'})`;
         } else {
           banner.innerText = '⚡ Mode: 1vs1 (Single)';
@@ -1302,7 +1356,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       }
 
       if (timBar) {
-        timBar.style.display = (mode === 'TIM' || mode === 'TRIO') ? 'flex' : 'none';
+        timBar.style.display = mode === 'TIM' ? 'flex' : 'none';
         const btnToggle = document.getElementById('btn-paid-tim-toggle');
         if (btnToggle) {
           btnToggle.innerHTML = paidTimCount === 3
@@ -1311,7 +1365,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         }
       }
 
-      if (mode === '1V1') {
+      if (mode === '1v1') {
         if (tabsBar) tabsBar.style.display = 'none';
         const badge = document.getElementById('paid-selected-char-badge');
         if (badge) {
@@ -1356,6 +1410,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     function togglePaidTimSlot3() {
       if (paidTimCount === 3) {
         paidTimCount = 2;
+        paidSlots[2] = { char: null, note: '' };
         if (paidActiveSlot > 1) paidActiveSlot = 1;
       } else {
         paidTimCount = 3;
@@ -1549,6 +1604,9 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       const container = document.getElementById('paid-char-grid');
       if (!container) return;
       const q = (document.getElementById('paid-char-search').value || '').trim().toLowerCase();
+      const totalSlots = getPaidActiveSlotCount();
+      if (paidActiveSlot >= totalSlots) paidActiveSlot = 0;
+      const activeMode = getPaidMode();
 
       let list = ALPHABETICAL_CHARS.slice();
       if (paidAlphaFilter !== 'ALL') {
@@ -1572,9 +1630,10 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       container.innerHTML = list.map(c => {
         const curSlotChar = paidSlots[paidActiveSlot] ? paidSlots[paidActiveSlot].char : null;
         const isSel = curSlotChar && curSlotChar.id === c.id;
-        const activeMode = (state.masterMode || '1v1').toUpperCase();
         const isTeamOrDuo = (activeMode === 'DUO' || activeMode === 'TIM' || activeMode === 'TRIO');
-        const dupSlotIdx = isTeamOrDuo ? paidSlots.findIndex((s, idx) => idx !== paidActiveSlot && s.char && isSameBaseCharacter(s.char, c)) : -1;
+        const dupSlotIdx = isTeamOrDuo
+          ? paidSlots.slice(0, totalSlots).findIndex((s, idx) => idx !== paidActiveSlot && s && s.char && isSameBaseCharacter(s.char, c))
+          : -1;
 
         const banned = typeof isCharBanned === 'function' && isCharBanned(c);
         const isVipEx = !banned && (typeof isCharVipExclusive === 'function' && isCharVipExclusive(c));
@@ -1618,17 +1677,19 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     }
 
     function selectPaidChar(id) {
-      const c = NARUTO_CHARACTERS.find(x => x.id === id);
+      const c = NARUTO_CHARACTERS.find(x => String(x.id) === String(id));
       if (!c) return;
       if (typeof isCharBanned === 'function' && isCharBanned(c)) {
         showBannedAlert(c.name);
         return;
       }
 
-      const activeMode = (state.masterMode || '1v1').toUpperCase();
+      const activeMode = getPaidMode();
       const isTeamOrDuo = (activeMode === 'DUO' || activeMode === 'TIM' || activeMode === 'TRIO');
+      const count = getPaidActiveSlotCount();
+      if (paidActiveSlot >= count) paidActiveSlot = 0;
       if (isTeamOrDuo) {
-        const dupIdx = paidSlots.findIndex((s, idx) => idx !== paidActiveSlot && s.char && isSameBaseCharacter(s.char, c));
+        const dupIdx = paidSlots.slice(0, count).findIndex((s, idx) => idx !== paidActiveSlot && s && s.char && isSameBaseCharacter(s.char, c));
         if (dupIdx !== -1) {
           const dupName = (paidSlots[dupIdx] && paidSlots[dupIdx].char) ? paidSlots[dupIdx].char.name : '';
           showDuplicateTeamAlert(c.name, dupIdx + 1, dupName);
@@ -1636,11 +1697,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         }
       }
 
-      paidSlots[paidActiveSlot] = {
-        char: c
-      };
+      paidSlots[paidActiveSlot] = { ...paidSlots[paidActiveSlot], char: c };
 
-      const count = getPaidActiveSlotCount();
       // Auto-advance ke slot berikutnya jika masih kosong
       if (paidActiveSlot === 0 && count > 1 && !paidSlots[1].char) {
         paidActiveSlot = 1;
@@ -1658,12 +1716,14 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
     function setupPaidStep4() {
       const nameVal = (document.getElementById('paid-name-input').value || '').trim();
-      const mode = (state.masterMode || '1v1').toUpperCase();
+      const mode = getPaidMode();
       const count = getPaidActiveSlotCount();
       const activeSlots = paidSlots.slice(0, count);
 
-      const charString = activeSlots.map(s => s.char ? (s.char.short1v1 || s.char.name) : '-').join(' / ');
-      const note = (document.getElementById('paid-note-input').value || '').trim();
+      const charString = activeSlots.map(s => s.char
+        ? (mode === '1v1' ? (s.char.short1v1 || s.char.name) : s.char.name)
+        : '-'
+      ).join(' / ');
 
       const elMode = document.getElementById('sum-paid-mode');
       if (elMode) elMode.innerText = (mode === 'DUO' ? 'DUO' : (mode === 'TIM' || mode === 'TRIO' ? `TIM (${count} CHAR)` : '1v1'));
@@ -1671,7 +1731,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       document.getElementById('sum-paid-tier').innerText = paidSelectedTier;
       document.getElementById('sum-paid-name').innerText = nameVal;
       document.getElementById('sum-paid-char').innerText = charString;
-      document.getElementById('sum-paid-note').innerText = note || '-';
+      document.getElementById('sum-paid-note').innerText = getPaidNotesSummary();
       document.getElementById('sum-paid-matches').innerText = `${paidMatchCount} Match`;
 
     }
@@ -1802,10 +1862,13 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         }
       }
 
-      const activeMode = state.masterMode || '1v1';
+      const activeMode = getPaidMode();
       const activeSlots = paidSlots.slice(0, count);
-      const fullChar = activeSlots.map(s => s.char.short1v1 || s.char.name).join(' / ');
-      const note = (document.getElementById('paid-note-input').value || '').trim();
+      const charNames = activeSlots.map(slot => slot.char.name);
+      const fullChar = activeMode === '1v1'
+        ? (activeSlots[0].char.short1v1 || activeSlots[0].char.name)
+        : charNames.join(' / ');
+      const charNotes = getPaidCharNotes();
 
       // Ambil state terbaru
       if (window.location.protocol.startsWith('http')) {
@@ -1832,7 +1895,9 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         id: 'pnd_' + Date.now().toString(),
         name,
         char: fullChar,
-        note,
+        charNames,
+        note: '',
+        charNotes,
         matchesLeft: paidMatchCount,
         ws: 0,
         type: paidSelectedTier,
@@ -1871,7 +1936,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       const elSucMode = document.getElementById('suc-p-mode');
       if (elSucMode) elSucMode.innerText = (activeMode === 'DUO' ? 'DUO' : (activeMode === 'TIM' || activeMode === 'TRIO' ? `TIM (${count} CHAR)` : '1v1'));
       document.getElementById('suc-p-char').innerText = fullChar;
-      document.getElementById('suc-p-note').innerText = note || '-';
+      document.getElementById('suc-p-note').innerText = getPaidNotesSummary();
       document.getElementById('suc-p-match').innerText = `${paidMatchCount} Match`;
       document.getElementById('modal-paid-success').style.display = 'flex';
     }

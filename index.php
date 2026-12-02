@@ -912,10 +912,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
           <!-- Grid Karakter A-Z -->
           <div class="char-grid-container" id="free-char-grid"></div>
-          <div class="form-group">
-            <label class="form-label" for="free-note-input">Catatan (opsional)</label>
-            <textarea id="free-note-input" class="form-control" rows="2" maxlength="300" placeholder="Catatan untuk admin / overlay..."></textarea>
-          </div>
+          <div id="free-note-fields"></div>
         </div>
 
         <!-- LANGKAH 3: KONFIRMASI -->
@@ -1049,31 +1046,84 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     // Modal state
     let freeCurrentStep = 1;
     let freeSlots = [
-      { char: null },
-      { char: null },
-      { char: null }
+      { char: null, note: '' },
+      { char: null, note: '' },
+      { char: null, note: '' }
     ];
     let freeActiveSlot = 0; // 0, 1, 2
     let freeTimCount = 3; // 2 or 3 in TIM mode
     let freeSelectedChar = null; // backward compatibility
     let freeAlphaFilter = 'ALL';
+    let freeFormMode = '1v1';
+
+    function getFreeMode() {
+      const mode = String(state.masterMode || '1v1').toUpperCase();
+      if (mode === 'DUO') return 'DUO';
+      if (mode === 'TIM' || mode === 'TRIO') return 'TIM';
+      return '1v1';
+    }
+
+    function getFreeActiveSlotCount() {
+      const mode = getFreeMode();
+      if (mode === 'DUO') return 2;
+      if (mode === 'TIM') return Math.min(3, Math.max(2, freeTimCount));
+      return 1;
+    }
+
+    function getFreeCharNotes() {
+      return freeSlots.slice(0, getFreeActiveSlotCount())
+        .filter(slot => slot && slot.char)
+        .map(slot => String(slot.note == null ? '' : slot.note));
+    }
+
+    function getFreeNotesSummary() {
+      const slots = freeSlots.slice(0, getFreeActiveSlotCount()).filter(slot => slot && slot.char);
+      return slots.map(slot => {
+        const note = String(slot.note == null ? '' : slot.note);
+        if (!note.trim()) return '';
+        const charName = slot.char.name;
+        return `${charName}: ${note}`;
+      }).filter(Boolean).join(' | ') || '-';
+    }
+
+    function renderFreeNoteFields() {
+      const container = document.getElementById('free-note-fields');
+      if (!container) return;
+      const totalSlots = getFreeActiveSlotCount();
+      container.innerHTML = freeSlots.slice(0, totalSlots).map((slot, idx) => {
+        if (!slot) freeSlots[idx] = { char: null, note: '' };
+        const currentSlot = freeSlots[idx];
+        const mode = getFreeMode();
+        const role = idx === 0 ? 'Leader' : (mode === 'DUO' ? 'Support' : `Support ${idx}`);
+        const charName = currentSlot.char ? ` (${currentSlot.char.name})` : '';
+        return `
+          <div class="form-group">
+            <label class="form-label" for="free-note-${idx}">Catatan Slot ${idx + 1} • ${role}${escapeHtml(charName)} (opsional)</label>
+            <textarea id="free-note-${idx}" class="form-control" rows="2" maxlength="300"
+              placeholder="Catatan untuk karakter slot ${idx + 1}..."
+              oninput="freeSlots[${idx}].note=this.value">${escapeHtml(currentSlot.note || '')}</textarea>
+          </div>
+        `;
+      }).join('');
+    }
 
     function openFreeModal() {
       freeCurrentStep = 1;
       freeSlots = [
-        { char: null },
-        { char: null },
-        { char: null }
+        { char: null, note: '' },
+        { char: null, note: '' },
+        { char: null, note: '' }
       ];
       freeActiveSlot = 0;
       freeTimCount = 3;
       freeSelectedChar = null;
+      freeFormMode = getFreeMode();
       document.getElementById('free-name-input').value = '';
-      document.getElementById('free-note-input').value = '';
       document.getElementById('free-name-warning').style.display = 'none';
       document.getElementById('free-char-search').value = '';
       freeAlphaFilter = 'ALL';
 
+      renderFreeNoteFields();
       renderFreeSlotTabs();
       buildFreeAlphabetBar();
       renderFreeCharGrid();
@@ -1096,7 +1146,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function toggleFreeTimSlot3() {
       if (freeTimCount === 3) {
         freeTimCount = 2;
-        freeSlots[2] = { char: null };
+        freeSlots[2] = { char: null, note: '' };
         if (freeActiveSlot === 2) freeActiveSlot = 1;
       } else {
         freeTimCount = 3;
@@ -1106,13 +1156,26 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function selectFreeSlot(idx) {
+      if (idx < 0 || idx >= getFreeActiveSlotCount()) return;
       freeActiveSlot = idx;
       renderFreeSlotTabs();
       renderFreeCharGrid();
     }
 
     function renderFreeSlotTabs() {
-      const activeMode = state.masterMode || '1v1';
+      const activeMode = getFreeMode();
+      if (freeFormMode !== activeMode) {
+        freeFormMode = activeMode;
+        freeSlots = [
+          { char: null, note: '' },
+          { char: null, note: '' },
+          { char: null, note: '' }
+        ];
+        freeTimCount = 3;
+        freeActiveSlot = 0;
+        freeSelectedChar = null;
+      }
+      if (freeActiveSlot >= getFreeActiveSlotCount()) freeActiveSlot = 0;
       const container = document.getElementById('free-slot-tabs');
       const flexBar = document.getElementById('free-tim-flex-bar');
       const flexBtn = document.getElementById('btn-free-tim-toggle-slot3');
@@ -1120,9 +1183,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const bannerText = document.getElementById('free-mode-banner-text');
       const label = document.getElementById('free-char-label');
 
+      renderFreeNoteFields();
       if (!container) return;
 
-      if (activeMode === '1v1' || !['DUO', 'TIM'].includes(activeMode)) {
+      if (activeMode === '1v1') {
         if (banner) banner.style.display = 'none';
         container.style.display = 'none';
         if (flexBar) flexBar.style.display = 'none';
@@ -1149,7 +1213,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (flexBar) flexBar.style.display = 'none';
       }
 
-      const totalSlots = (activeMode === 'DUO') ? 2 : freeTimCount;
+      const totalSlots = getFreeActiveSlotCount();
       const slotDefs = [
         { label: 'Slot 1: Leader', opt: false },
         { label: (activeMode === 'DUO') ? 'Slot 2: Support' : 'Slot 2: Support 1', opt: false },
@@ -1197,7 +1261,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       if (step === 3) {
-        const activeMode = state.masterMode || '1v1';
+        const activeMode = getFreeMode();
         if (activeMode === '1v1') {
           if (!freeSlots[0].char) {
             alert('Silakan pilih salah satu karakter Naruto terlebih dahulu!');
@@ -1312,8 +1376,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      const activeMode = state.masterMode || '1v1';
-      const totalSlots = (activeMode === '1v1') ? 1 : (activeMode === 'DUO' ? 2 : freeTimCount);
+      const activeMode = getFreeMode();
+      const totalSlots = getFreeActiveSlotCount();
+      if (freeActiveSlot >= totalSlots) freeActiveSlot = 0;
       const curSlotChar = freeSlots[freeActiveSlot] ? freeSlots[freeActiveSlot].char : null;
 
       const badge = document.getElementById('free-selected-char-badge');
@@ -1325,7 +1390,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       container.innerHTML = list.map(c => {
         const isSel = curSlotChar && curSlotChar.id === c.id;
         const isTeamOrDuo = (activeMode === 'DUO' || activeMode === 'TIM' || activeMode === 'TRIO');
-        const dupSlotIdx = isTeamOrDuo ? freeSlots.findIndex((s, idx) => idx !== freeActiveSlot && s.char && isSameBaseCharacter(s.char, c)) : -1;
+        const dupSlotIdx = isTeamOrDuo
+          ? freeSlots.slice(0, totalSlots).findIndex((s, idx) => idx !== freeActiveSlot && s && s.char && isSameBaseCharacter(s.char, c))
+          : -1;
         const banned = typeof isCharBanned === 'function' && isCharBanned(c);
         const vipOnly = !banned && (typeof isCharVipExclusive === 'function' && isCharVipExclusive(c));
 
@@ -1367,7 +1434,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function selectFreeChar(id) {
-      const c = NARUTO_CHARACTERS.find(x => x.id === id);
+      const c = NARUTO_CHARACTERS.find(x => String(x.id) === String(id));
       if (!c) return;
       if (typeof isCharBanned === 'function' && isCharBanned(c)) {
         showBannedAlert(c.name);
@@ -1378,10 +1445,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      const activeMode = state.masterMode || '1v1';
+      const activeMode = getFreeMode();
       const isTeamOrDuo = (activeMode === 'DUO' || activeMode === 'TIM' || activeMode === 'TRIO');
+      const totalSlots = getFreeActiveSlotCount();
+      if (freeActiveSlot >= totalSlots) freeActiveSlot = 0;
       if (isTeamOrDuo) {
-        const dupIdx = freeSlots.findIndex((s, idx) => idx !== freeActiveSlot && s.char && isSameBaseCharacter(s.char, c));
+        const dupIdx = freeSlots.slice(0, totalSlots).findIndex((s, idx) => idx !== freeActiveSlot && s && s.char && isSameBaseCharacter(s.char, c));
         if (dupIdx !== -1) {
           const dupName = (freeSlots[dupIdx] && freeSlots[dupIdx].char) ? freeSlots[dupIdx].char.name : '';
           showDuplicateTeamAlert(c.name, dupIdx + 1, dupName);
@@ -1389,12 +1458,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      freeSlots[freeActiveSlot] = {
-        char: c
-      };
+      freeSlots[freeActiveSlot] = { ...freeSlots[freeActiveSlot], char: c };
       freeSelectedChar = freeSlots[0].char;
-
-      const totalSlots = (activeMode === '1v1') ? 1 : (activeMode === 'DUO' ? 2 : freeTimCount);
 
       // Auto advance to next slot if empty
       if (freeActiveSlot < totalSlots - 1) {
@@ -1416,15 +1481,16 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function setupFreeStep3() {
-      const activeMode = state.masterMode || '1v1';
-      const totalSlots = (activeMode === '1v1') ? 1 : (activeMode === 'DUO' ? 2 : freeTimCount);
+      const activeMode = getFreeMode();
+      const totalSlots = getFreeActiveSlotCount();
       const activeSlots = freeSlots.slice(0, totalSlots).filter(slot => slot && slot.char);
-      const note = (document.getElementById('free-note-input').value || '').trim();
 
       document.getElementById('sum-free-name').innerText = (document.getElementById('free-name-input').value || '').trim();
       document.getElementById('sum-free-mode').innerText = (activeMode === '1v1') ? '1vs1' : (activeMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-      document.getElementById('sum-free-char').innerText = activeSlots.map(slot => slot.char.short1v1 || slot.char.name).join(' / ') || '-';
-      document.getElementById('sum-free-note').innerText = note || '-';
+      document.getElementById('sum-free-char').innerText = activeSlots.map(slot =>
+        activeMode === '1v1' ? (slot.char.short1v1 || slot.char.name) : slot.char.name
+      ).join(' / ') || '-';
+      document.getElementById('sum-free-note').innerText = getFreeNotesSummary();
     }
 
     // Submit pendaftaran FREE
@@ -1436,7 +1502,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      const activeMode = state.masterMode || '1v1';
+      const activeMode = getFreeMode();
       if (activeMode === '1v1') {
         if (!freeSlots[0].char) {
           alert('Karakter belum dipilih!');
@@ -1457,7 +1523,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      const totalSlots = (activeMode === '1v1') ? 1 : (activeMode === 'DUO' ? 2 : freeTimCount);
+      const totalSlots = getFreeActiveSlotCount();
       const activeSlots = [];
       for (let i = 0; i < totalSlots; i++) {
         if (freeSlots[i] && freeSlots[i].char) {
@@ -1505,8 +1571,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      const fullChar = activeSlots.map(s => s.char.short1v1 || s.char.name).join(' / ');
-      const note = (document.getElementById('free-note-input').value || '').trim();
+      const charNames = activeSlots.map(slot => slot.char.name);
+      const fullChar = activeMode === '1v1'
+        ? (activeSlots[0].char.short1v1 || activeSlots[0].char.name)
+        : charNames.join(' / ');
+      const charNotes = getFreeCharNotes();
 
       // Ambil state terbaru
       if (window.location.protocol.startsWith('http')) {
@@ -1538,7 +1607,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         id: 'pl_' + Date.now().toString(),
         name,
         char: fullChar,
-        note,
+        charNames,
+        note: '',
+        charNotes,
         matchesLeft: 1,
         ws: 0,
         type: 'FREE',
@@ -1569,7 +1640,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       document.getElementById('suc-free-name').innerText = name;
       document.getElementById('suc-free-pos').innerText = `#${qIdx !== -1 ? qIdx + 1 : state.queue.length}`;
       document.getElementById('suc-free-char').innerText = fullChar;
-      document.getElementById('suc-free-note').innerText = note || '-';
+      document.getElementById('suc-free-note').innerText = getFreeNotesSummary();
       document.getElementById('modal-free-success').style.display = 'flex';
     }
 

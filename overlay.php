@@ -714,9 +714,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     .q-note {
       color: #cbd5e1;
-      max-width: 180px;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
     @keyframes marqueeH {
@@ -1046,6 +1045,40 @@ include __DIR__ . '/includes/sidebar.php';
       return (alpha.length >= 3 ? alpha.slice(0, 3) : alpha) || 'CHR';
     }
 
+    function getPlayerNoteText(player) {
+      if (Array.isArray(player && player.charNotes)) {
+        const characters = getPlayerCharacterNames(player);
+        const notes = player.charNotes.map((entry, idx) => {
+          const note = String(entry == null ? '' : entry);
+          return note.trim() ? `${characters[idx] || `Slot ${idx + 1}`}: ${note}` : '';
+        }).filter(Boolean);
+        if (notes.length) {
+          const legacyNote = String(player.note == null ? '' : player.note);
+          return [notes.join(' • '), legacyNote.trim() ? `Catatan umum: ${legacyNote}` : ''].filter(Boolean).join(' • ');
+        }
+      }
+      return String(player && player.note != null ? player.note : '');
+    }
+
+    function getPlayerCharacterNames(player) {
+      if (!player) return [];
+      if (Array.isArray(player.charNames)) {
+        const names = player.charNames.map(name => typeof name === 'string' ? name : '');
+        if (names.some(name => name.length > 0)) return names;
+      }
+
+      const raw = String(player.char || '').trim();
+      if (!raw || raw === '-' || raw === 'TBA' || raw === 'Belum Pilih' || raw === 'Belum Pilih / TBA') return [];
+      const exact = findNarutoChar(raw);
+      if (exact) return [exact.name];
+      return raw.split('/').map(name => name.trim()).filter(Boolean).map(name => {
+        const found = findNarutoChar(name) || NARUTO_CHARACTERS.find(character =>
+          character.shortTeam && character.shortTeam.toLowerCase() === name.toLowerCase()
+        );
+        return found ? found.name : name;
+      });
+    }
+
     function formatChar(char) {
       if (!char) return '-';
       let c = String(char).trim();
@@ -1061,6 +1094,15 @@ include __DIR__ . '/includes/sidebar.php';
 
       // Mode 1v1: nama depan + jenis char (contoh: Naruto (Kecil))
       return getCharShort1v1(parts[0] || c);
+    }
+
+    function formatPlayerChar(player) {
+      const names = getPlayerCharacterNames(player);
+      const mode = String(player && player.ticketMode || '').toUpperCase();
+      if (names.length && (mode === 'DUO' || mode === 'TIM' || mode === 'TRIO' || names.length > 1)) {
+        return names.join(' / ');
+      }
+      return formatChar(player && player.char);
     }
 
     function applyMarquee(wrap, container, speed = 30, pauseStart = 3000, pauseEnd = 2500) {
@@ -1421,7 +1463,7 @@ include __DIR__ . '/includes/sidebar.php';
         p1RoleTag.innerText = rawT1;
 
         p1Name.innerText = state.p1.name;
-        const fChar1 = formatChar(state.p1.char);
+        const fChar1 = formatPlayerChar(state.p1);
         p1Char.innerText = fChar1;
         p1Char.title = fChar1;
         if (fChar1.length > 25) {
@@ -1479,7 +1521,7 @@ include __DIR__ . '/includes/sidebar.php';
         p2RoleTag.innerText = rawT2;
 
         p2Name.innerText = state.p2.name;
-        const fChar2 = formatChar(state.p2.char);
+        const fChar2 = formatPlayerChar(state.p2);
         p2Char.innerText = fChar2;
         p2Char.title = fChar2;
         if (fChar2.length > 25) {
@@ -1593,8 +1635,8 @@ include __DIR__ . '/includes/sidebar.php';
                       <span class="q-idx">#${globalSavedIdx}</span>
                       <span class="q-name">${escapeHtml(p.name)}</span>
                       <span class="q-sep">|</span>
-                      <span class="q-char">${escapeHtml(formatChar(p.char))}</span>
-                      ${p.note ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(p.note)}</span>` : ''}
+                      <span class="q-char">${escapeHtml(formatPlayerChar(p))}</span>
+                      ${getPlayerNoteText(p) ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(getPlayerNoteText(p))}</span>` : ''}
                     </div>
                   </div>
                   <div class="q-right">
@@ -1673,8 +1715,8 @@ include __DIR__ . '/includes/sidebar.php';
                     <span class="q-idx">#${globalIdx}</span>
                     <span class="q-name">${escapeHtml(p.name)}</span>
                     <span class="q-sep">|</span>
-                    <span class="q-char">${escapeHtml(formatChar(p.char))}</span>
-                    ${p.note ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(p.note)}</span>` : ''}
+                    <span class="q-char">${escapeHtml(formatPlayerChar(p))}</span>
+                    ${getPlayerNoteText(p) ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(getPlayerNoteText(p))}</span>` : ''}
                   </div>
                 </div>
                 <div class="q-right">
@@ -1728,8 +1770,8 @@ include __DIR__ . '/includes/sidebar.php';
                     <span class="q-idx">#${globalIdx}</span>
                     <span class="q-name">${escapeHtml(p.name)}</span>
                     <span class="q-sep">|</span>
-                    <span class="q-char">${escapeHtml(formatChar(p.char))}</span>
-                    ${p.note ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(p.note)}</span>` : ''}
+                    <span class="q-char">${escapeHtml(formatPlayerChar(p))}</span>
+                    ${getPlayerNoteText(p) ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(getPlayerNoteText(p))}</span>` : ''}
                   </div>
                 </div>
                 <div class="q-right">

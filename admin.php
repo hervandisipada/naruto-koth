@@ -40,6 +40,46 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         saveState();
       }
     }
+    function getPlayerCharacterNames(player) {
+      if (!player) return [];
+      if (Array.isArray(player.charNames)) {
+        const names = player.charNames.map(name => typeof name === 'string' ? name : '');
+        if (names.some(name => name.length > 0)) return names;
+      }
+
+      const raw = String(player.char || '').trim();
+      if (!raw || raw === '-' || raw === 'TBA' || raw === 'Belum Pilih' || raw === 'Belum Pilih / TBA') return [];
+      const exact = findNarutoChar(raw);
+      if (exact) return [exact.name];
+      return raw.split('/').map(name => name.trim()).filter(Boolean).map(name => {
+        const found = findNarutoChar(name) || NARUTO_CHARACTERS.find(character =>
+          character.shortTeam && character.shortTeam.toLowerCase() === name.toLowerCase()
+        );
+        return found ? found.name : name;
+      });
+    }
+    function formatPlayerChar(player) {
+      const names = getPlayerCharacterNames(player);
+      const mode = String(player && player.ticketMode || '').toUpperCase();
+      if (names.length && (mode === 'DUO' || mode === 'TIM' || mode === 'TRIO' || names.length > 1)) {
+        return names.join(' / ');
+      }
+      return formatChar(player && player.char);
+    }
+    function getPlayerNoteText(player) {
+      if (Array.isArray(player && player.charNotes)) {
+        const characters = getPlayerCharacterNames(player);
+        const notes = player.charNotes.map((entry, idx) => {
+          const note = String(entry == null ? '' : entry);
+          return note.trim() ? `${characters[idx] || `Slot ${idx + 1}`}: ${note}` : '';
+        }).filter(Boolean);
+        if (notes.length) {
+          const legacyNote = String(player.note == null ? '' : player.note);
+          return [notes.join(' • '), legacyNote.trim() ? `Catatan umum: ${legacyNote}` : ''].filter(Boolean).join(' • ');
+        }
+      }
+      return String(player && player.note != null ? player.note : '');
+    }
     // Hitung Biaya Gift Sesuai Mode & Tier
     function calculateTierPrice(tier, mode, matchCount = 1) {
       const isTeamOrDuo = (mode === 'DUO' || mode === 'TIM' || mode === 'TRIO');
@@ -169,8 +209,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               ${timeStr ? `<span style="font-size: 0.70rem; color: var(--text-muted); opacity: 0.7;">(${timeStr})</span>` : ''}
             </div>
             <div style="font-size: 0.82rem; color: var(--text-muted); font-weight: 700;">
-              🎮 Karakter: <span style="color: var(--c-white); font-weight: 800;">${escapeHtml(formatChar(p.char))}</span>
-              ${p.note ? `<span style="display:block; margin-top:3px;">📝 Catatan: <span style="color:var(--c-white);">${escapeHtml(p.note)}</span></span>` : ''}
+              🎮 Karakter: <span style="color: var(--c-white); font-weight: 800;">${escapeHtml(formatPlayerChar(p))}</span>
+              ${getPlayerNoteText(p) ? `<span style="display:block; margin-top:3px; white-space:pre-wrap; overflow-wrap:anywhere;">📝 Catatan: <span style="color:var(--c-white);">${escapeHtml(getPlayerNoteText(p))}</span></span>` : ''}
             </div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
               🎟️ Match: <b style="color: var(--c-white);">${matches} Match</b>
@@ -352,10 +392,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         tierEl.innerText = tierLabel;
       }
       if (modeEl) modeEl.innerText = mode;
-      if (charEl) charEl.innerText = formatChar(p.char);
+      if (charEl) charEl.innerText = formatPlayerChar(p);
       if (noteEl) {
-        noteEl.style.display = p.note ? 'block' : 'none';
-        noteEl.innerText = p.note ? `📝 Catatan: ${p.note}` : '';
+        const noteText = getPlayerNoteText(p);
+        noteEl.style.display = noteText ? 'block' : 'none';
+        noteEl.style.whiteSpace = 'pre-wrap';
+        noteEl.style.overflowWrap = 'anywhere';
+        noteEl.innerText = noteText ? `📝 Catatan: ${noteText}` : '';
       }
       if (matchesEl) matchesEl.innerText = `${matches} Match`;
 
@@ -470,7 +513,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       currentEditingPendingId = id;
       document.getElementById('edit-pending-name').value = player.name || '';
-      document.getElementById('edit-pending-char').value = player.char || '';
+      document.getElementById('edit-pending-char').value = formatPlayerChar(player);
       document.getElementById('edit-pending-note').value = player.note || '';
       document.getElementById('edit-pending-matches').value = player.matchesLeft || 1;
       document.getElementById('edit-pending-tier').value = (player.type === 'SROBOT' || player.type === 'SB') ? 'SROBOT' : (player.type === 'VIP' ? 'VIP' : 'FREE');
@@ -491,7 +534,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const newName = document.getElementById('edit-pending-name').value.trim();
       const newChar = document.getElementById('edit-pending-char').value.trim();
-      const newNote = document.getElementById('edit-pending-note').value.trim();
+      const newNote = document.getElementById('edit-pending-note').value;
       const newMatches = parseInt(document.getElementById('edit-pending-matches').value) || 1;
       const newTier = document.getElementById('edit-pending-tier').value;
       const newMode = document.getElementById('edit-pending-mode').value;
@@ -506,7 +549,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       player.name = newName;
-      player.char = newChar;
+      const charNames = getPlayerCharacterNames({ char: newChar });
+      player.char = ['DUO', 'TIM', 'TRIO'].includes(String(newMode).toUpperCase())
+        ? charNames.join(' / ')
+        : newChar;
+      player.charNames = charNames;
       player.note = newNote;
       player.matchesLeft = newMatches;
       player.type = newTier;
@@ -1202,6 +1249,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     .queue-item-right {
       display: flex;
       align-items: center;
+      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -1260,6 +1308,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       font-weight: 700;
       color: #f1f5f9;
       font-size: 0.84rem;
+      overflow-wrap: anywhere;
     }
 
     .queue-note {
@@ -1267,6 +1316,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       color: var(--text-muted);
       max-width: 240px;
       overflow-wrap: anywhere;
+      white-space: pre-wrap;
     }
 
     .queue-match-pill {
@@ -1282,6 +1332,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       gap: 4px;
     }
 
+    .btn-queue-char,
     .btn-queue-dots {
       width: 38px;
       height: 38px;
@@ -1297,12 +1348,102 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       flex-shrink: 0;
       user-select: none;
     }
+    .btn-queue-char {
+      width: auto;
+      padding: 0 10px;
+      color: #7dd3fc;
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+    .btn-queue-char:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
     .btn-queue-dots:hover {
       background: rgba(56, 189, 248, 0.15);
       border-color: #38bdf8;
       color: #38bdf8;
       transform: scale(1.06);
       box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+    }
+
+    .player-action-dropdown {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      pointer-events: none;
+    }
+    .player-action-dropdown.active {
+      display: block;
+    }
+    .player-action-menu {
+      position: fixed;
+      width: min(300px, calc(100vw - 16px));
+      max-height: calc(100vh - 16px);
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--panel-bg);
+      color: var(--text-light);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+      pointer-events: auto;
+    }
+    .player-action-menu-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 6px 8px;
+      margin-bottom: 5px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--accent-gold);
+      font-size: 0.88rem;
+      font-weight: 900;
+    }
+    .player-action-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .player-action-menu-item {
+      width: 100%;
+      min-height: 34px;
+      padding: 7px 9px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      background: rgba(255,255,255,0.045);
+      color: var(--text-light);
+      text-align: left;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .player-action-menu-item:hover:not(:disabled) {
+      border-color: rgba(56,189,248,0.55);
+      background: rgba(56,189,248,0.12);
+    }
+    .player-action-menu-item:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .player-action-menu-label {
+      padding: 5px 4px 1px;
+      color: var(--text-muted);
+      font-size: 0.68rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .player-action-menu-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .player-action-menu-row.two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .action-group-box {
@@ -3144,10 +3285,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           <div class="char-grid-container admin-char-grid" id="admin-reg-char-grid" style="max-height: 250px; overflow-y: auto;">
             <!-- Rendered cards -->
           </div>
-          <div class="form-group">
-            <label for="admin-reg-note-input" style="font-size:0.82rem; font-weight:800; color:var(--text-light);">Catatan (opsional)</label>
-            <textarea id="admin-reg-note-input" class="form-control" rows="2" maxlength="300" placeholder="Catatan untuk admin / overlay..."></textarea>
-          </div>
+          <div id="admin-reg-note-fields"></div>
         </div>
 
         <!-- STEP 3: RINGKASAN FREE -->
@@ -3304,28 +3442,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     </div>
   </div>
 
-  <!-- MODAL MENU AKSI PEMAIN (TITIK TIGA) -->
-  <div id="modal-player-actions" class="modal-overlay" onclick="handlePlayerActionBackdrop(event)">
-    <div class="modal-box"
-      style="max-width: 480px; width: 100%; max-height: 90vh; display: flex; flex-direction: column; padding: 18px; border: 2px solid var(--border-strong); box-shadow: 0 16px 40px rgba(0,0,0,0.85); border-radius: 12px; color: var(--text-light); background: var(--panel-bg);">
-      
-      <!-- Modal Header -->
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; flex-shrink: 0;">
-        <h3 style="margin: 0; color: var(--accent-gold); font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-          <span>⚙️ Menu Aksi Pemain</span>
-        </h3>
-        <button type="button" class="btn btn-sm btn-danger" onclick="closePlayerActionModal()"
-          style="padding: 2px 8px; font-weight: 900; font-size: 1rem; border-radius: 4px;">✕</button>
-      </div>
-
-      <!-- Player Preview Summary Card -->
-      <div id="action-modal-player-card" style="flex-shrink: 0; margin-bottom: 12px;"></div>
-
-      <!-- Actions Container (Scrollable) -->
-      <div id="action-modal-buttons-container"
-        style="display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 4px; flex: 1;">
-      </div>
-
+  <!-- MENU DROPDOWN AKSI PEMAIN (TITIK TIGA) -->
+  <div id="modal-player-actions" class="player-action-dropdown" onclick="handlePlayerActionBackdrop(event)">
+    <div id="player-action-menu" class="player-action-menu" onclick="event.stopPropagation()">
+      <div id="action-modal-player-card" class="player-action-menu-heading"></div>
+      <div id="action-modal-buttons-container" class="player-action-menu-list"></div>
     </div>
   </div>
 
@@ -3401,6 +3522,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           <div class="char-grid-container admin-char-grid" id="edit-char-grid" style="max-height: 270px; overflow-y: auto;">
             <!-- Rendered cards -->
           </div>
+          <div id="edit-char-note-fields"></div>
         </div>
 
         <!-- STEP 2: KONFIRMASI -->
@@ -3412,6 +3534,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               <div><span style="color:var(--text-muted)">Pemain:</span> <b id="edit-char-sum-player-name" style="color:#fff;">-</b></div>
               <div><span style="color:var(--text-muted)">Mode:</span> <b id="edit-char-sum-mode" style="color:#38bdf8;">1v1</b></div>
               <div><span style="color:var(--text-muted)">Karakter:</span> <b id="edit-char-sum-char-name" style="color:var(--accent-gold);">-</b></div>
+              <div><span style="color:var(--text-muted)">Catatan:</span> <b id="edit-char-sum-notes" style="color:#fff;">-</b></div>
             </div>
           </div>
         </div>
@@ -3744,6 +3867,27 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (name.includes('kabuto') && name.includes('petapa')) return true;
       if (rawName === 'Mitsuki') return true;
       return false;
+    }
+
+    function getCharBaseName(c) {
+      if (!c) return '';
+      const raw = (typeof c === 'object' ? (c.name || '') : (typeof c === 'string' ? c : '')).trim();
+      if (!raw) return '';
+      const low = raw.toLowerCase();
+      if (low.startsWith('tobi ') || low === 'tobi' || low === 'pria bertopeng' || low.includes('obito')) {
+        return 'Obito Uchiha';
+      }
+      if (low.includes('robot naruto')) return 'Naruto Uzumaki';
+      if (low.startsWith('sai ') || low === 'sai') return 'Sai';
+      if (low.startsWith('temari')) return 'Temari';
+      return raw.replace(/\(.*?\)/g, '').replace(/\".*?\"/g, '').trim().replace(/\s+/g, ' ');
+    }
+
+    function isSameBaseCharacter(c1, c2) {
+      if (!c1 || !c2) return false;
+      const b1 = getCharBaseName(c1).toLowerCase();
+      const b2 = getCharBaseName(c2).toLowerCase();
+      return Boolean(b1 && b2 && b1 === b2);
     }
 
     function showBannedAlert(charName) {
@@ -5627,6 +5771,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             id: Date.now().toString(),
             name: p.name,
             char: p.char,
+            charNames: p.charNames,
+            charNotes: p.charNotes,
+            note: p.note,
             matchesLeft: convertedMatches,
             ws: 0,
             type: p.type,
@@ -5650,6 +5797,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             id: Date.now().toString(),
             name: p.name,
             char: p.char,
+            charNames: p.charNames,
+            charNotes: p.charNotes,
+            note: p.note,
             matchesLeft: convertedMatches,
             ws: 0,
             type: p.type,
@@ -5675,15 +5825,54 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     let adminRegStep = 1;
     let adminRegTicketMode = '1v1'; // '1v1' | 'DUO' | 'TIM'
     let adminRegSlots = [
-      { char: null },
-      { char: null },
-      { char: null }
+      { char: null, note: '' },
+      { char: null, note: '' },
+      { char: null, note: '' }
     ];
     let adminRegActiveSlot = 0; // 0, 1, 2
     let adminRegTimCount = 3; // 2 or 3 in TIM mode
     let adminRegSelectedChar = null; // backward compatibility
     let adminRegMatchCount = 1;
     let adminRegAlphaFilter = 'ALL';
+
+    function getAdminRegActiveSlotCount() {
+      if (adminRegTicketMode === 'DUO') return 2;
+      if (adminRegTicketMode === 'TIM') return Math.min(3, Math.max(2, adminRegTimCount));
+      return 1;
+    }
+
+    function getAdminRegActiveSlots() {
+      return adminRegSlots.slice(0, getAdminRegActiveSlotCount()).filter(slot => slot && slot.char);
+    }
+
+    function getSlotNotesSummary(slots) {
+      return slots.map(slot => {
+        const note = String(slot && slot.note != null ? slot.note : '');
+        return note.trim() && slot.char ? `${slot.char.name}: ${note}` : '';
+      }).filter(Boolean).join(' | ') || '-';
+    }
+
+    function renderAdminRegNoteFields() {
+      const container = document.getElementById('admin-reg-note-fields');
+      if (!container) return;
+      const mode = adminRegTicketMode;
+      container.innerHTML = adminRegSlots.slice(0, getAdminRegActiveSlotCount()).map((slot, idx) => {
+        if (!slot) adminRegSlots[idx] = { char: null, note: '' };
+        const currentSlot = adminRegSlots[idx];
+        const role = idx === 0 ? 'Leader' : (mode === 'DUO' ? 'Support' : `Support ${idx}`);
+        const charName = currentSlot.char ? ` (${currentSlot.char.name})` : '';
+        return `
+          <div class="form-group">
+            <label for="admin-reg-note-${idx}" style="font-size:0.82rem; font-weight:800; color:var(--text-light);">
+              Catatan Slot ${idx + 1} • ${role}${escapeHtml(charName)} (opsional)
+            </label>
+            <textarea id="admin-reg-note-${idx}" class="form-control" rows="2" maxlength="300"
+              placeholder="Catatan untuk karakter slot ${idx + 1}..."
+              oninput="adminRegSlots[${idx}].note=this.value">${escapeHtml(currentSlot.note || '')}</textarea>
+          </div>
+        `;
+      }).join('');
+    }
 
     function openAdminRegModal(tier = 'FREE') {
       const modal = document.getElementById('modal-add-player');
@@ -5692,9 +5881,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       adminRegTier = tier.toUpperCase();
       adminRegStep = 1;
       adminRegSlots = [
-        { char: null },
-        { char: null },
-        { char: null }
+        { char: null, note: '' },
+        { char: null, note: '' },
+        { char: null, note: '' }
       ];
       adminRegActiveSlot = 0;
       adminRegTimCount = 3;
@@ -5710,14 +5899,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (warn) { warn.style.display = 'none'; warn.innerText = ''; }
       const charSearch = document.getElementById('admin-reg-char-search');
       if (charSearch) charSearch.value = '';
-      const noteInput = document.getElementById('admin-reg-note-input');
-      if (noteInput) noteInput.value = '';
       const charBadge = document.getElementById('admin-reg-char-badge');
       if (charBadge) charBadge.innerText = 'Belum dipilih';
 
       renderAdminRegUserDropdown();
       selectAdminRegTier(adminRegTier, false);
       setAdminRegTicketMode(adminRegTicketMode);
+      renderAdminRegNoteFields();
       setAdminRegMatchCount(1);
       renderAdminRegAlphaBar();
 
@@ -5789,7 +5977,16 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       let clean = '1v1';
       if (mode === 'DUO') clean = 'DUO';
       else if (mode === 'TIM') clean = 'TIM';
+      const previousMode = adminRegTicketMode;
       adminRegTicketMode = clean;
+      if (clean !== previousMode) {
+        if (clean === '1v1') {
+          adminRegSlots[1] = { char: null, note: '' };
+          adminRegSlots[2] = { char: null, note: '' };
+        } else if (clean === 'DUO') {
+          adminRegSlots[2] = { char: null, note: '' };
+        }
+      }
 
       const b1 = document.getElementById('btn-aticket-1v1');
       const bDuo = document.getElementById('btn-aticket-duo');
@@ -5818,7 +6015,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function toggleAdminRegTimSlot3() {
       if (adminRegTimCount === 3) {
         adminRegTimCount = 2;
-        adminRegSlots[2] = { char: null };
+        adminRegSlots[2] = { char: null, note: '' };
         if (adminRegActiveSlot === 2) adminRegActiveSlot = 1;
       } else {
         adminRegTimCount = 3;
@@ -5828,6 +6025,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function selectAdminRegSlot(idx) {
+      if (idx < 0 || idx >= getAdminRegActiveSlotCount()) return;
       adminRegActiveSlot = idx;
       renderAdminRegSlotTabs();
       renderAdminRegCharGrid();
@@ -5837,6 +6035,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const container = document.getElementById('admin-reg-slot-tabs');
       const flexBar = document.getElementById('admin-reg-tim-flex-bar');
       const flexBtn = document.getElementById('btn-admin-tim-toggle-slot3');
+      renderAdminRegNoteFields();
+      if (adminRegActiveSlot >= getAdminRegActiveSlotCount()) adminRegActiveSlot = 0;
       if (!container) return;
 
       if (adminRegTicketMode === '1v1') {
@@ -5861,7 +6061,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (flexBar) flexBar.style.display = 'none';
       }
 
-      const totalSlots = (adminRegTicketMode === 'DUO') ? 2 : adminRegTimCount;
+      const totalSlots = getAdminRegActiveSlotCount();
       const slotDefs = [
         { label: 'Slot 1: Leader', opt: false },
         { label: (adminRegTicketMode === 'DUO') ? 'Slot 2: Support' : 'Slot 2: Support 1', opt: false },
@@ -5978,6 +6178,16 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
         goToAdminRegStep(2);
       } else if (adminRegStep === 2) {
+        const requiredSlots = adminRegTicketMode === '1v1' ? 1 : 2;
+        for (let i = 0; i < requiredSlots; i++) {
+          if (!adminRegSlots[i] || !adminRegSlots[i].char) {
+            alert(`Karakter untuk Slot ${i + 1} belum dipilih.`);
+            adminRegActiveSlot = i;
+            renderAdminRegSlotTabs();
+            renderAdminRegCharGrid();
+            return;
+          }
+        }
         goToAdminRegStep(adminRegTier === 'FREE' ? 3 : 4);
       } else if (adminRegStep === 4) {
         goToAdminRegStep(5);
@@ -6034,11 +6244,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       const isFreeTier = (adminRegTier === 'FREE');
+      const total = getAdminRegActiveSlotCount();
+      if (adminRegActiveSlot >= total) adminRegActiveSlot = 0;
       const curSlotChar = adminRegSlots[adminRegActiveSlot] ? adminRegSlots[adminRegActiveSlot].char : null;
 
       const badge = document.getElementById('admin-reg-char-badge');
       if (badge) {
-        const total = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
         const filled = adminRegSlots.slice(0, total).filter(s => s && s.char).length;
         badge.innerText = `${filled}/${total} Terpilih`;
       }
@@ -6046,7 +6257,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       container.innerHTML = list.map(c => {
         const isSel = curSlotChar && curSlotChar.id === c.id;
         const isTeamOrDuo = (adminRegTicketMode === 'DUO' || adminRegTicketMode === 'TIM');
-        const dupSlotIdx = isTeamOrDuo ? adminRegSlots.findIndex((s, idx) => idx !== adminRegActiveSlot && s.char && isSameBaseCharacter(s.char, c)) : -1;
+        const dupSlotIdx = isTeamOrDuo
+          ? adminRegSlots.slice(0, total).findIndex((s, idx) => idx !== adminRegActiveSlot && s && s.char && isSameBaseCharacter(s.char, c))
+          : -1;
         const banned = typeof isCharBanned === 'function' && isCharBanned(c);
         const isVipEx = !banned && (typeof isCharVipExclusive === 'function' && isCharVipExclusive(c));
 
@@ -6093,7 +6306,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function selectAdminRegChar(id) {
-      const c = NARUTO_CHARACTERS.find(x => x.id === id);
+      const c = NARUTO_CHARACTERS.find(x => String(x.id) === String(id));
       if (!c) return;
       if (typeof isCharBanned === 'function' && isCharBanned(c)) {
         showBannedAlert(c.name);
@@ -6106,7 +6319,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const isTeamOrDuo = (adminRegTicketMode === 'DUO' || adminRegTicketMode === 'TIM');
       if (isTeamOrDuo) {
-        const dupIdx = adminRegSlots.findIndex((s, idx) => idx !== adminRegActiveSlot && s.char && isSameBaseCharacter(s.char, c));
+        const dupIdx = adminRegSlots.slice(0, getAdminRegActiveSlotCount())
+          .findIndex((s, idx) => idx !== adminRegActiveSlot && s && s.char && isSameBaseCharacter(s.char, c));
         if (dupIdx !== -1) {
           const dupName = (adminRegSlots[dupIdx] && adminRegSlots[dupIdx].char) ? adminRegSlots[dupIdx].char.name : '';
           showDuplicateTeamAlert(c.name, dupIdx + 1, dupName);
@@ -6114,9 +6328,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      adminRegSlots[adminRegActiveSlot] = {
-        char: c
-      };
+      adminRegSlots[adminRegActiveSlot] = { ...adminRegSlots[adminRegActiveSlot], char: c };
       adminRegSelectedChar = adminRegSlots[0].char;
 
       const total = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
@@ -6135,13 +6347,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function setupAdminRegStep3() {
       const freeSumBox = document.getElementById('admin-reg-free-summary-box');
       if (freeSumBox) freeSumBox.style.display = 'block';
-      const totalSlots = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
-      const activeSlots = adminRegSlots.slice(0, totalSlots).filter(slot => slot && slot.char);
-      const note = (document.getElementById('admin-reg-note-input').value || '').trim();
+      const activeSlots = getAdminRegActiveSlots();
       document.getElementById('admin-sum-free-name').innerText = (document.getElementById('admin-reg-name-input').value || '').trim();
       document.getElementById('admin-sum-free-ticket').innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-      document.getElementById('admin-sum-free-char').innerText = activeSlots.map(slot => getCharShort1v1(slot.char.name)).join(' / ') || '-';
-      document.getElementById('admin-sum-free-note').innerText = note || '-';
+      document.getElementById('admin-sum-free-char').innerText = activeSlots.map(slot => slot.char.name).join(' / ') || '-';
+      document.getElementById('admin-sum-free-note').innerText = getSlotNotesSummary(activeSlots);
     }
 
     function setAdminRegMatchCount(cnt) {
@@ -6189,15 +6399,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function setupAdminRegStep5() {
-      const totalSlots = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
-      const activeSlots = [];
-      for (let i = 0; i < totalSlots; i++) {
-        if (adminRegSlots[i] && adminRegSlots[i].char) {
-          activeSlots.push(adminRegSlots[i]);
-        }
-      }
-      const allNames = activeSlots.map(s => getCharShort1v1(s.char.name)).join(' / ');
-      const note = (document.getElementById('admin-reg-note-input').value || '').trim();
+      const activeSlots = getAdminRegActiveSlots();
+      const allNames = activeSlots.map(slot =>
+        adminRegTicketMode === '1v1' ? getCharShort1v1(slot.char.name) : slot.char.name
+      ).join(' / ');
 
       const nameVal = (document.getElementById('admin-reg-name-input').value || '').trim();
       document.getElementById('admin-sum-paid-name').innerText = nameVal;
@@ -6206,7 +6411,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       document.getElementById('admin-sum-paid-ticket').innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
       document.getElementById('admin-sum-paid-match').innerText = `${adminRegMatchCount} Match`;
       document.getElementById('admin-sum-paid-char').innerText = allNames || '-';
-      document.getElementById('admin-sum-paid-note').innerText = note || '-';
+      document.getElementById('admin-sum-paid-note').innerText = getSlotNotesSummary(activeSlots);
     }
 
     function renderAdminRegUserDropdown() {
@@ -6263,13 +6468,16 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      const totalSlots = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
-      const activeSlots = [];
-      for (let i = 0; i < totalSlots; i++) {
-        if (adminRegSlots[i] && adminRegSlots[i].char) {
-          activeSlots.push(adminRegSlots[i]);
+      const requiredSlots = adminRegTicketMode === '1v1' ? 1 : 2;
+      for (let i = 0; i < requiredSlots; i++) {
+        if (!adminRegSlots[i] || !adminRegSlots[i].char) {
+          alert(`Karakter untuk Slot ${i + 1} belum dipilih.`);
+          adminRegActiveSlot = i;
+          goToAdminRegStep(2);
+          return;
         }
       }
+      const activeSlots = getAdminRegActiveSlots();
 
       for (const s of activeSlots) {
         if (typeof isCharBanned === 'function' && isCharBanned(s.char)) {
@@ -6303,8 +6511,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (!proceed) return;
       }
 
-      const fullChar = activeSlots.map(s => getCharShort1v1(s.char.name)).join(' / ') || '-';
-      const note = (document.getElementById('admin-reg-note-input').value || '').trim();
+      const charNames = activeSlots.map(slot => slot.char.name);
+      const fullChar = (adminRegTicketMode === 'DUO' || adminRegTicketMode === 'TIM')
+        ? charNames.join(' / ')
+        : getCharShort1v1(charNames[0]) || '-';
+      const charNotes = activeSlots.map(slot => String(slot.note == null ? '' : slot.note));
       const matchesLeft = (adminRegTier === 'FREE') ? 1 : adminRegMatchCount;
       const targetLabel = (target === 'saved') ? 'LIST TABUNGAN' : 'MATCH QUEUE';
 
@@ -6312,7 +6523,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         id: Date.now().toString(),
         name,
         char: fullChar,
-        note,
+        charNames,
+        note: '',
+        charNotes,
         matchesLeft,
         ws: 0,
         type: adminRegTier,
@@ -6570,7 +6783,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function removeSlotToQueue(slot) {
       const player = slot === 'p1' ? state.p1 : state.p2;
       if (!player) return;
-      const wsInfo = (player.ws && player.ws > 0) ? `\n(WS: ${player.ws} & Karakter: "${formatChar(player.char)}" tetap terjaga)` : '';
+      const wsInfo = (player.ws && player.ws > 0) ? `\n(WS: ${player.ws} & Karakter: "${formatPlayerChar(player)}" tetap terjaga)` : '';
       if (confirm(`Kembalikan [ ${player.name} ] (${slot.toUpperCase()}) ke match queue? Match 1 pertandingan akan dikembalikan.${wsInfo}`)) {
         player.matchesLeft += 1;
         // PENTING: BUKAN KALAH! player.ws dan player.char TIDAK DIRESET!
@@ -6637,7 +6850,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const list = state[targetKey];
       const candName = String(candidate.name).trim();
-      const candChar = formatChar(candidate.char);
+      const candChar = formatPlayerChar(candidate);
       const candWs = Number(candidate.ws) || 0;
 
       // Cek apakah entri sama persis: HANYA jika username DAN karakter sama persis (case-insensitive)
@@ -7256,7 +7469,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           p1RoleBadge.className = 'role-badge badge-' + p1TierCls;
         }
         document.getElementById('p1-name').innerText = state.p1.name;
-        document.getElementById('p1-char').innerText = formatChar(state.p1.char);
+        document.getElementById('p1-char').innerText = formatPlayerChar(state.p1);
         document.getElementById('p1-ws').innerText = state.p1.ws;
         // WS 5 bonus notification
         let p1TicketText = String(state.p1.matchesLeft);
@@ -7330,7 +7543,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           p2RoleBadge.className = 'role-badge badge-' + p2TierCls;
         }
         document.getElementById('p2-name').innerText = state.p2.name;
-        document.getElementById('p2-char').innerText = formatChar(state.p2.char);
+        document.getElementById('p2-char').innerText = formatPlayerChar(state.p2);
         document.getElementById('p2-ws').innerText = state.p2.ws;
         // WS 5 bonus notification
         let p2TicketText = String(state.p2.matchesLeft);
@@ -7388,197 +7601,125 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     // ==========================================
-    // MODAL MENU AKSI PEMAIN (TITIK TIGA)
+    // DROPDOWN MENU AKSI PEMAIN (TITIK TIGA)
     // ==========================================
     let currentActionPlayerId = null;
     let currentActionListType = 'queue';
+    let currentActionTrigger = null;
 
-    function openPlayerActionModal(playerId, listType = 'queue') {
+    function openPlayerActionModal(playerId, listType = 'queue', trigger = null) {
+      const modal = document.getElementById('modal-player-actions');
+      if (modal && modal.classList.contains('active')
+        && String(currentActionPlayerId) === String(playerId)
+        && currentActionListType === listType) {
+        closePlayerActionModal();
+        return;
+      }
+
       currentActionPlayerId = playerId;
       currentActionListType = listType;
+      currentActionTrigger = trigger;
 
       const list = (listType === 'queue') ? state.queue : state.saved;
       const player = list.find(p => String(p.id) === String(playerId));
       if (!player) return;
 
-      const modal = document.getElementById('modal-player-actions');
       if (!modal) return;
 
       const pTierLabel = getTierLabel(player.type);
-      const itemCls = getTierCls(player.type);
-      const tLabel = (player.ticketMode === 'TIM' || player.ticketMode === 'DUO') ? 'DUO/TIM' : '1v1';
-      const tBg = tLabel === '1v1' ? '#0284c7' : '#7c3aed';
-      const wsBadge = (player.ws && player.ws > 0)
-        ? `<span class="badge" style="background:var(--c-dark); color:var(--c-white); border:1px solid var(--c-slate); font-weight:800;">🔥 ${player.ws} WS</span>`
-        : '';
-      const ticketBadge = `<span class="badge" style="background:${tBg}; color:#fff; font-size:0.75rem; font-weight:800;">🎟️ ${tLabel}</span>`;
-      const tierBadge = `<span class="badge badge-${itemCls}" style="font-size:0.75rem; font-weight:900;">${pTierLabel}</span>`;
-
-      // Hitung posisi pemain dalam tier kelompoknya
-      let rankInTier = 1;
-      let totalInTier = 1;
       const isSB = (pTierLabel === 'SB');
       const tierGroup = list.filter(p => isSB ? (getTierLabel(p.type) === 'SB') : (getTierLabel(p.type) !== 'SB'));
-      totalInTier = Math.max(1, tierGroup.length);
       const foundIdx = tierGroup.findIndex(p => String(p.id) === String(playerId));
-      rankInTier = (foundIdx >= 0) ? foundIdx + 1 : 1;
-
-      // 1. Render Card Preview Pemain
+      const rankInTier = foundIdx >= 0 ? foundIdx + 1 : 1;
+      const totalInTier = Math.max(1, tierGroup.length);
+      const playerIdText = String(player.id);
+      const safeName = escapeHtml(player.name);
+      const ticketMode = (player.ticketMode === 'TIM' || player.ticketMode === 'DUO') ? 'TIM' : '1v1';
       const cardContainer = document.getElementById('action-modal-player-card');
       if (cardContainer) {
         cardContainer.innerHTML = `
-          <div style="background:var(--panel-subtle); padding:10px 12px; border-radius:8px; border:1px solid var(--border-color);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-family:'Consolas',monospace; font-size:1rem; font-weight:900; color:#facc15; background:rgba(234,179,8,0.18); border:1px solid rgba(234,179,8,0.35); padding:2px 8px; border-radius:6px;">
-                  #${rankInTier}
-                </span>
-                <b style="font-size:1.1rem; color:#f8fafc;">${escapeHtml(player.name)}</b>
-              </div>
-              <div style="display:flex; align-items:center; gap:5px;">
-                ${tierBadge}
-                ${ticketBadge}
-                ${wsBadge}
-              </div>
-            </div>
-            <div style="display:flex; flex-direction:column; gap:3px; font-size:0.83rem; color:#cbd5e1; background:rgba(0,0,0,0.25); padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
-              <div>🥋 <b>Karakter:</b> <span style="color:#fff; font-weight:700;">${escapeHtml(formatChar(player.char))}</span></div>
-              ${player.note ? `<div>📝 <b>Catatan:</b> <span style="color:#fff; font-weight:700;">${escapeHtml(player.note)}</span></div>` : ''}
-              <div>🎟️ <b>Sisa Match:</b> <span style="color:#38bdf8; font-weight:800;">${player.matchesLeft} Match</span></div>
-            </div>
-          </div>
+          <span>${safeName} <span style="color:var(--text-muted);font-weight:600;">#${rankInTier}</span></span>
+          <button type="button" class="player-action-menu-item" style="width:auto;min-height:26px;padding:3px 7px;text-align:center;" onclick="closePlayerActionModal()" aria-label="Tutup menu">✕</button>
         `;
       }
 
-      // 2. Render Action Buttons
       const btnContainer = document.getElementById('action-modal-buttons-container');
       if (btnContainer) {
-        let arenaSection = '';
+        let moveAction = '';
         if (listType === 'queue') {
           const p1Disabled = Boolean(state.p1);
           const p2Disabled = Boolean(state.p2);
-
-          arenaSection = `
-            <div class="action-group-box">
-              <div class="action-group-title">🚀 NAIKKAN KE ARENA PERTANDINGAN</div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <button type="button" class="btn btn-sm btn-success" style="padding:10px; font-weight:800; font-size:0.85rem;" ${p1Disabled ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : `onclick="handleActionAssignArena('${player.id}', 'p1')"`}>
-                  ⬆️ ${p1Disabled ? `P1 Terisi (${escapeHtml(state.p1.name)})` : 'Naikkan ke P1'}
-                </button>
-                <button type="button" class="btn btn-sm btn-primary" style="padding:10px; font-weight:800; font-size:0.85rem;" ${p2Disabled ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : `onclick="handleActionAssignArena('${player.id}', 'p2')"`}>
-                  ⬆️ ${p2Disabled ? `P2 Terisi (${escapeHtml(state.p2.name)})` : 'Naikkan ke P2'}
-                </button>
-              </div>
+          moveAction = `
+            <div class="player-action-menu-label">Arena</div>
+            <div class="player-action-menu-row two">
+              <button type="button" class="player-action-menu-item" ${p1Disabled ? 'disabled' : `onclick="handleActionAssignArena('${playerIdText}', 'p1')"`}>⬆ P1 ${p1Disabled ? 'terisi' : ''}</button>
+              <button type="button" class="player-action-menu-item" ${p2Disabled ? 'disabled' : `onclick="handleActionAssignArena('${playerIdText}', 'p2')"`}>⬆ P2 ${p2Disabled ? 'terisi' : ''}</button>
             </div>
           `;
         } else {
-          arenaSection = `
-            <div class="action-group-box">
-              <div class="action-group-title">📋 PINDAHKAN KE MATCH QUEUE</div>
-              <button type="button" class="btn btn-sm btn-success" style="width:100%; padding:10px; font-weight:800; font-size:0.88rem;" onclick="handleActionMoveSavedToQueue('${player.id}')">
-                ⬆️ Masukkan ke Match Queue
-              </button>
-            </div>
+          moveAction = `
+            <div class="player-action-menu-label">Antrean</div>
+            <button type="button" class="player-action-menu-item" onclick="handleActionMoveSavedToQueue('${playerIdText}')">⬆ Masukkan ke Match Queue</button>
           `;
         }
 
-        // Posisi options
         let posOptions = '';
         for (let i = 1; i <= totalInTier; i++) {
           posOptions += `<option value="${i}" ${i === rankInTier ? 'selected' : ''}>Posisi #${i}${i === rankInTier ? ' (Saat ini)' : ''}</option>`;
         }
 
         btnContainer.innerHTML = `
-          ${arenaSection}
-
-          <!-- Nama & Match -->
-          <div class="action-group-box">
-            <div class="action-group-title">✏️ DATA PEMAIN & MATCH</div>
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              <div>
-                <button type="button" class="btn btn-sm" style="background:#334155; color:#fff; padding:8px; font-weight:800; font-size:0.82rem;" onclick="handleActionEditPlayerName('${player.id}', '${listType}')">
-                  ✏️ Edit Nama Pemain
-                </button>
-              </div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-                <button type="button" class="btn btn-sm" style="background:#1e3a8a; color:#93c5fd; padding:8px; font-weight:800; font-size:0.82rem;" onclick="handleActionEditMatches('${player.id}', '${listType}')">
-                  🎟️ Edit Match (${player.matchesLeft})
-                </button>
-                <button type="button" class="btn btn-sm btn-blue" style="padding:8px; font-weight:800; font-size:0.82rem;" onclick="handleActionConvertTickets('${player.id}', '${listType}')">
-                  🔄 Konversi Tiket
-                </button>
-              </div>
-            </div>
+          ${moveAction}
+          <div class="player-action-menu-label">Pemain</div>
+          <button type="button" class="player-action-menu-item" onclick="handleActionEditPlayerName('${playerIdText}', '${listType}')">✏️ Ubah nama</button>
+          <button type="button" class="player-action-menu-item" onclick="handleActionEditMatches('${playerIdText}', '${listType}')">🎟️ Ubah match (${player.matchesLeft})</button>
+          <button type="button" class="player-action-menu-item" onclick="handleActionConvertTickets('${playerIdText}', '${listType}')">🔄 Konversi tiket</button>
+          <div class="player-action-menu-label">Tier • ${pTierLabel}</div>
+          <div class="player-action-menu-row">
+            <button type="button" class="player-action-menu-item" onclick="handleActionChangeTier('${playerIdText}', '${listType}', 'SROBOT')">SROBOT</button>
+            <button type="button" class="player-action-menu-item" onclick="handleActionChangeTier('${playerIdText}', '${listType}', 'VIP')">VIP</button>
+            <button type="button" class="player-action-menu-item" onclick="handleActionChangeTier('${playerIdText}', '${listType}', 'FREE')">FREE</button>
           </div>
-
-          <!-- Ganti Role / Tier & Mode Tiket -->
-          <div class="action-group-box">
-            <div class="action-group-title">🏷️ GANTI ROLE / TIER & MODE TIKET</div>
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              <div>
-                <label style="font-size:0.75rem; color:#94a3b8; font-weight:700; margin-bottom:3px; display:block;">Pilih Role / Tier:</label>
-                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-                  <button type="button" class="btn btn-sm" style="padding:6px 4px; font-size:0.78rem; font-weight:800; ${pTierLabel === 'SB' ? 'background:linear-gradient(135deg, #7e22ce, #9333ea); color:#fff; border:1px solid #d8b4fe;' : 'background:#1e293b; color:#94a3b8;'}" onclick="handleActionChangeTier('${player.id}', '${listType}', 'SROBOT')">
-                    ${pTierLabel === 'SB' ? '✓ ' : ''}SROBOT
-                  </button>
-                  <button type="button" class="btn btn-sm" style="padding:6px 4px; font-size:0.78rem; font-weight:800; ${pTierLabel === 'VIP' ? 'background:linear-gradient(135deg, #ca8a04, #eab308); color:#000; border:1px solid #fef08a;' : 'background:#1e293b; color:#94a3b8;'}" onclick="handleActionChangeTier('${player.id}', '${listType}', 'VIP')">
-                    ${pTierLabel === 'VIP' ? '✓ ' : ''}VIP
-                  </button>
-                  <button type="button" class="btn btn-sm" style="padding:6px 4px; font-size:0.78rem; font-weight:800; ${pTierLabel === 'FREE' ? 'background:#475569; color:#fff; border:1px solid #94a3b8;' : 'background:#1e293b; color:#94a3b8;'}" onclick="handleActionChangeTier('${player.id}', '${listType}', 'FREE')">
-                    ${pTierLabel === 'FREE' ? '✓ ' : ''}FREE
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label style="font-size:0.75rem; color:#94a3b8; font-weight:700; margin-bottom:3px; display:block;">Pilih Mode Tiket:</label>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-                  <button type="button" class="btn btn-sm" style="padding:6px 4px; font-size:0.78rem; font-weight:800; ${tLabel === '1v1' ? 'background:#0284c7; color:#fff; border:1px solid #7dd3fc;' : 'background:#1e293b; color:#94a3b8;'}" onclick="handleActionChangeTicketMode('${player.id}', '${listType}', '1v1')">
-                    ${tLabel === '1v1' ? '✓ ' : ''}⚡ Tiket 1v1
-                  </button>
-                  <button type="button" class="btn btn-sm" style="padding:6px 4px; font-size:0.78rem; font-weight:800; ${tLabel === 'DUO/TIM' ? 'background:#7c3aed; color:#fff; border:1px solid #c4b5fd;' : 'background:#1e293b; color:#94a3b8;'}" onclick="handleActionChangeTicketMode('${player.id}', '${listType}', 'TIM')">
-                    ${tLabel === 'DUO/TIM' ? '✓ ' : ''}⚔️ Tiket DUO/TIM
-                  </button>
-                </div>
-              </div>
-            </div>
+          <div class="player-action-menu-label">Mode tiket • ${ticketMode}</div>
+          <div class="player-action-menu-row two">
+            <button type="button" class="player-action-menu-item" onclick="handleActionChangeTicketMode('${playerIdText}', '${listType}', '1v1')">⚡ 1v1</button>
+            <button type="button" class="player-action-menu-item" onclick="handleActionChangeTicketMode('${playerIdText}', '${listType}', 'TIM')">⚔️ DUO/TIM</button>
           </div>
-
-          <!-- Pindah Posisi Urutan -->
-          <div class="action-group-box">
-            <div class="action-group-title">🔢 URUTAN ANTREAN (DALAM TIER)</div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span style="font-size:0.8rem; color:#94a3b8; white-space:nowrap;">Pindah ke:</span>
-              <select class="form-control" style="flex:1; padding:6px 10px; font-size:0.85rem;" onchange="handleActionReorder('${player.id}', '${listType}', parseInt(this.value))">
-                ${posOptions}
-              </select>
-            </div>
-          </div>
-
-          <!-- Simpan ke Tabungan / Hapus -->
-          <div class="action-group-box" style="border-color:rgba(239, 68, 68, 0.25);">
-            <div class="action-group-title" style="color:#f87171;">⚠️ MANAJEMEN DATA</div>
-            <div style="display:grid; grid-template-columns:${listType === 'queue' ? '1fr 1fr' : '1fr'}; gap:8px;">
-              ${listType === 'queue' ? `
-                <button type="button" class="btn btn-sm btn-primary" style="padding:9px; font-weight:800; font-size:0.82rem;" onclick="handleActionMoveQueueToSave('${player.id}')">
-                  💾 Simpan ke Tabungan
-                </button>
-              ` : ''}
-              <button type="button" class="btn btn-sm btn-danger" style="padding:9px; font-weight:800; font-size:0.82rem;" onclick="handleActionDeletePlayer('${listType}', '${player.id}')">
-                🗑️ Hapus Pemain
-              </button>
-            </div>
-          </div>
+          <label class="player-action-menu-label" for="player-action-position">Posisi antrean</label>
+          <select id="player-action-position" class="form-control" style="padding:6px 8px;font-size:0.78rem;"
+            onchange="handleActionReorder('${playerIdText}', '${listType}', parseInt(this.value))">
+            ${posOptions}
+          </select>
+          ${listType === 'queue' ? `<button type="button" class="player-action-menu-item" onclick="handleActionMoveQueueToSave('${playerIdText}')">💾 Simpan ke tabungan</button>` : ''}
+          <button type="button" class="player-action-menu-item" style="color:#fca5a5;border-color:rgba(239,68,68,0.3);" onclick="handleActionDeletePlayer('${listType}', '${playerIdText}')">🗑️ Hapus pemain</button>
         `;
       }
 
       modal.classList.add('active');
+      const menu = document.getElementById('player-action-menu');
+      if (menu && trigger && typeof trigger.getBoundingClientRect === 'function') {
+        menu.style.visibility = 'hidden';
+        requestAnimationFrame(() => {
+          if (!modal.classList.contains('active')) return;
+          const triggerRect = trigger.getBoundingClientRect();
+          const menuRect = menu.getBoundingClientRect();
+          const left = Math.max(8, Math.min(triggerRect.right - menuRect.width, window.innerWidth - menuRect.width - 8));
+          const below = window.innerHeight - triggerRect.bottom;
+          const top = below < menuRect.height + 8 && triggerRect.top > menuRect.height
+            ? triggerRect.top - menuRect.height - 4
+            : Math.min(window.innerHeight - menuRect.height - 8, triggerRect.bottom + 4);
+          menu.style.left = `${left}px`;
+          menu.style.top = `${Math.max(8, top)}px`;
+          menu.style.visibility = 'visible';
+        });
+      }
     }
 
     function closePlayerActionModal() {
       const modal = document.getElementById('modal-player-actions');
       if (modal) modal.classList.remove('active');
       currentActionPlayerId = null;
+      currentActionTrigger = null;
     }
 
     function handlePlayerActionBackdrop(e) {
@@ -7586,6 +7727,16 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         closePlayerActionModal();
       }
     }
+
+    document.addEventListener('click', function(e) {
+      const modal = document.getElementById('modal-player-actions');
+      if (!modal || !modal.classList.contains('active')) return;
+      if (modal.contains(e.target) || (currentActionTrigger && currentActionTrigger.contains(e.target))) return;
+      closePlayerActionModal();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closePlayerActionModal();
+    });
 
     function handleActionAssignArena(playerId, targetSlot) {
       assignToArena(playerId, targetSlot);
@@ -7600,18 +7751,21 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function handleActionEditPlayerName(playerId, listType) {
       const list = (listType === 'queue') ? state.queue : state.saved;
       const p = list.find(x => String(x.id) === String(playerId));
-      if (!p) return;
+      if (!p) {
+        closePlayerActionModal();
+        return;
+      }
+      closePlayerActionModal();
       const newName = prompt(`Ubah Nama Pemain [ ${p.name} ]:`, p.name);
       if (newName !== null && newName.trim() && newName.trim() !== p.name) {
         p.name = newName.trim();
         saveState();
-        openPlayerActionModal(playerId, listType);
       }
     }
 
     function handleActionEditMatches(playerId, listType) {
+      closePlayerActionModal();
       promptEditPlayerTickets(playerId);
-      openPlayerActionModal(playerId, listType);
     }
 
     function handleActionConvertTickets(playerId, listType) {
@@ -7620,18 +7774,18 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function handleActionChangeTier(playerId, listType, newTier) {
+      closePlayerActionModal();
       changePlayerTier(playerId, listType, newTier);
-      openPlayerActionModal(playerId, listType);
     }
 
     function handleActionChangeTicketMode(playerId, listType, newMode) {
+      closePlayerActionModal();
       changePlayerTicketMode(playerId, listType, newMode);
-      openPlayerActionModal(playerId, listType);
     }
 
     function handleActionReorder(playerId, listType, newPos) {
+      closePlayerActionModal();
       reorderPlayerWithinTier(playerId, listType, newPos);
-      openPlayerActionModal(playerId, listType);
     }
 
     function handleActionMoveQueueToSave(playerId) {
@@ -7651,16 +7805,48 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     let editCharStep = 1;
     let editCharMode = '1v1'; // '1v1', 'DUO', 'TIM'
     let editCharSlots = [
-      { char: null },
-      { char: null },
-      { char: null }
+      { char: null, note: '' },
+      { char: null, note: '' },
+      { char: null, note: '' }
     ];
     let editCharActiveSlot = 0; // 0, 1, 2
     let editCharTimCount = 3; // 2 or 3 in TIM mode
     let editCharAlphaFilter = 'ALL';
     let editCharSelectedChar = null; // backward compatibility
 
+    function getEditCharActiveSlotCount() {
+      if (editCharMode === 'DUO') return 2;
+      if (editCharMode === 'TIM') return Math.min(3, Math.max(2, editCharTimCount));
+      return 1;
+    }
+
+    function getEditCharActiveSlots() {
+      return editCharSlots.slice(0, getEditCharActiveSlotCount()).filter(slot => slot && slot.char);
+    }
+
+    function renderEditCharNoteFields() {
+      const container = document.getElementById('edit-char-note-fields');
+      if (!container) return;
+      container.innerHTML = editCharSlots.slice(0, getEditCharActiveSlotCount()).map((slot, idx) => {
+        if (!slot) editCharSlots[idx] = { char: null, note: '' };
+        const currentSlot = editCharSlots[idx];
+        const role = idx === 0 ? 'Leader' : (editCharMode === 'DUO' ? 'Support' : `Support ${idx}`);
+        const charName = currentSlot.char ? ` (${currentSlot.char.name})` : '';
+        return `
+          <div class="form-group">
+            <label for="edit-char-note-${idx}" style="font-size:0.82rem; font-weight:800; color:var(--text-light);">
+              Catatan Slot ${idx + 1} • ${role}${escapeHtml(charName)} (opsional)
+            </label>
+            <textarea id="edit-char-note-${idx}" class="form-control" rows="2" maxlength="300"
+              placeholder="Catatan untuk karakter slot ${idx + 1}..."
+              oninput="editCharSlots[${idx}].note=this.value">${escapeHtml(currentSlot.note || '')}</textarea>
+          </div>
+        `;
+      }).join('');
+    }
+
     function openEditPlayerCharModal(playerId, listType = 'queue') {
+      closePlayerActionModal();
       let player = null;
       if (playerId === 'p1') {
         player = state.p1;
@@ -7699,7 +7885,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const cleanChar = (player.char && player.char !== '-' && player.char !== 'TBA' && player.char !== 'Belum Pilih' && player.char !== 'Belum Pilih / TBA')
         ? String(player.char)
         : '';
-      const partsChar = cleanChar ? cleanChar.split('/').map(s => s.trim()).filter(Boolean) : [];
+      const partsChar = Array.isArray(player.charNames) && player.charNames.length
+        ? player.charNames.filter(name => typeof name === 'string' && name.length > 0)
+        : (cleanChar ? cleanChar.split('/').map(s => s.trim()).filter(Boolean) : []);
 
       // Detect Mode
       let detectedMode = '1v1';
@@ -7718,16 +7906,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       editCharTimCount = (detectedMode === 'TIM' && partsChar.length === 2) ? 2 : 3;
 
       editCharSlots = [
-        { char: null },
-        { char: null },
-        { char: null }
+        { char: null, note: '' },
+        { char: null, note: '' },
+        { char: null, note: '' }
       ];
 
       partsChar.forEach((cName, idx) => {
         if (idx < 3) {
           const found = findNarutoChar(cName);
           if (found) {
-            editCharSlots[idx] = { char: found };
+            const note = Array.isArray(player.charNotes) ? String(player.charNotes[idx] || '') : '';
+            editCharSlots[idx] = { char: found, note };
           }
         }
       });
@@ -7747,9 +7936,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       editCharTargetPlayer = null;
       editCharSelectedChar = null;
       editCharSlots = [
-        { char: null },
-        { char: null },
-        { char: null }
+        { char: null, note: '' },
+        { char: null, note: '' },
+        { char: null, note: '' }
       ];
     }
 
@@ -7763,7 +7952,16 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       let clean = '1v1';
       if (mode === 'DUO') clean = 'DUO';
       else if (mode === 'TIM') clean = 'TIM';
+      const previousMode = editCharMode;
       editCharMode = clean;
+      if (clean !== previousMode) {
+        if (clean === '1v1') {
+          editCharSlots[1] = { char: null, note: '' };
+          editCharSlots[2] = { char: null, note: '' };
+        } else if (clean === 'DUO') {
+          editCharSlots[2] = { char: null, note: '' };
+        }
+      }
 
       const b1 = document.getElementById('btn-edit-mode-1v1');
       const bDuo = document.getElementById('btn-edit-mode-duo');
@@ -7792,7 +7990,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function toggleEditTimSlot3() {
       if (editCharTimCount === 3) {
         editCharTimCount = 2;
-        editCharSlots[2] = { char: null };
+        editCharSlots[2] = { char: null, note: '' };
         if (editCharActiveSlot === 2) editCharActiveSlot = 1;
       } else {
         editCharTimCount = 3;
@@ -7802,6 +8000,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function selectEditCharSlot(idx) {
+      if (idx < 0 || idx >= getEditCharActiveSlotCount()) return;
       editCharActiveSlot = idx;
       renderEditCharSlotTabs();
       renderEditCharGrid();
@@ -7811,6 +8010,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const container = document.getElementById('edit-char-slot-tabs');
       const flexBar = document.getElementById('edit-char-tim-flex-bar');
       const flexBtn = document.getElementById('btn-edit-tim-toggle-slot3');
+      renderEditCharNoteFields();
+      if (editCharActiveSlot >= getEditCharActiveSlotCount()) editCharActiveSlot = 0;
       if (!container) return;
 
       if (editCharMode === '1v1') {
@@ -7835,7 +8036,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (flexBar) flexBar.style.display = 'none';
       }
 
-      const totalSlots = (editCharMode === 'DUO') ? 2 : editCharTimCount;
+      const totalSlots = getEditCharActiveSlotCount();
       const slotDefs = [
         { label: 'Slot 1: Leader', opt: false },
         { label: (editCharMode === 'DUO') ? 'Slot 2: Support' : 'Slot 2: Support 1', opt: false },
@@ -7985,7 +8186,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const badge = document.getElementById('edit-char-selected-badge');
       if (badge) {
-        const total = (editCharMode === '1v1') ? 1 : (editCharMode === 'DUO' ? 2 : editCharTimCount);
+        const total = getEditCharActiveSlotCount();
         const filled = editCharSlots.slice(0, total).filter(s => s && s.char).length;
         badge.innerText = `${filled}/${total} Terpilih`;
       }
@@ -7993,7 +8194,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       container.innerHTML = list.map(c => {
         const isSel = curSlotChar && curSlotChar.id === c.id;
         const isTeamOrDuo = (editCharMode === 'DUO' || editCharMode === 'TIM');
-        const dupSlotIdx = isTeamOrDuo ? editCharSlots.findIndex((s, idx) => idx !== editCharActiveSlot && s.char && isSameBaseCharacter(s.char, c)) : -1;
+        const dupSlotIdx = isTeamOrDuo
+          ? editCharSlots.slice(0, getEditCharActiveSlotCount()).findIndex((s, idx) => idx !== editCharActiveSlot && s && s.char && isSameBaseCharacter(s.char, c))
+          : -1;
         const banned = typeof isCharBanned === 'function' && isCharBanned(c);
         const isVipEx = !banned && (typeof isCharVipExclusive === 'function' && isCharVipExclusive(c));
 
@@ -8040,7 +8243,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function selectEditChar(id) {
-      const c = NARUTO_CHARACTERS.find(x => x.id === id);
+      const c = NARUTO_CHARACTERS.find(x => String(x.id) === String(id));
       if (!c) return;
       if (typeof isCharBanned === 'function' && isCharBanned(c)) {
         showBannedAlert(c.name);
@@ -8054,7 +8257,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const isTeamOrDuo = (editCharMode === 'DUO' || editCharMode === 'TIM');
       if (isTeamOrDuo) {
-        const dupIdx = editCharSlots.findIndex((s, idx) => idx !== editCharActiveSlot && s.char && isSameBaseCharacter(s.char, c));
+        const dupIdx = editCharSlots.slice(0, getEditCharActiveSlotCount())
+          .findIndex((s, idx) => idx !== editCharActiveSlot && s && s.char && isSameBaseCharacter(s.char, c));
         if (dupIdx !== -1) {
           const dupName = (editCharSlots[dupIdx] && editCharSlots[dupIdx].char) ? editCharSlots[dupIdx].char.name : '';
           showDuplicateTeamAlert(c.name, dupIdx + 1, dupName);
@@ -8062,12 +8266,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      editCharSlots[editCharActiveSlot] = {
-        char: c
-      };
+      editCharSlots[editCharActiveSlot] = { ...editCharSlots[editCharActiveSlot], char: c };
       editCharSelectedChar = editCharSlots[0].char;
 
-      const total = (editCharMode === '1v1') ? 1 : (editCharMode === 'DUO' ? 2 : editCharTimCount);
+      const total = getEditCharActiveSlotCount();
 
       // Auto advance to next slot if empty
       if (editCharActiveSlot < total - 1) {
@@ -8081,21 +8283,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function setupEditCharStep2() {
-      const totalSlots = (editCharMode === '1v1') ? 1 : (editCharMode === 'DUO' ? 2 : editCharTimCount);
-      const activeSlots = [];
-      for (let i = 0; i < totalSlots; i++) {
-        if (editCharSlots[i] && editCharSlots[i].char) {
-          activeSlots.push(editCharSlots[i]);
-        }
-      }
+      const activeSlots = getEditCharActiveSlots();
 
       if (editCharTargetPlayer) {
         const sumPlayer = document.getElementById('edit-char-sum-player-name');
         const sumMode = document.getElementById('edit-char-sum-mode');
         const sumChar = document.getElementById('edit-char-sum-char-name');
+        const sumNotes = document.getElementById('edit-char-sum-notes');
         if (sumPlayer) sumPlayer.innerText = `${editCharTargetPlayer.name} (${getTierLabel(editCharTargetPlayer.type)})`;
         if (sumMode) sumMode.innerText = (editCharMode === '1v1') ? '1vs1' : (editCharMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-        if (sumChar) sumChar.innerText = activeSlots.map(slot => getCharShort1v1(slot.char.name)).join(' / ') || '-';
+        if (sumChar) sumChar.innerText = activeSlots.map(slot => slot.char.name).join(' / ') || '-';
+        if (sumNotes) sumNotes.innerText = getSlotNotesSummary(activeSlots);
       }
     }
 
@@ -8122,13 +8320,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      const totalSlots = (editCharMode === '1v1') ? 1 : (editCharMode === 'DUO' ? 2 : editCharTimCount);
-      const activeSlots = [];
-      for (let i = 0; i < totalSlots; i++) {
-        if (editCharSlots[i] && editCharSlots[i].char) {
-          activeSlots.push(editCharSlots[i]);
-        }
-      }
+      const activeSlots = getEditCharActiveSlots();
 
       for (const s of activeSlots) {
         if (typeof isCharBanned === 'function' && isCharBanned(s.char)) {
@@ -8156,14 +8348,22 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      const finalChar = activeSlots.map(s => getCharShort1v1(s.char.name)).join(' / ');
+      const charNames = activeSlots.map(slot => slot.char.name);
+      const finalChar = (editCharMode === 'DUO' || editCharMode === 'TIM')
+        ? charNames.join(' / ')
+        : getCharShort1v1(charNames[0]);
+      const charNotes = activeSlots.map(slot => String(slot.note == null ? '' : slot.note));
 
       if (editCharTargetPlayer.id === 'p1' && state.p1) {
         state.p1.char = finalChar;
+        state.p1.charNames = charNames;
+        state.p1.charNotes = charNotes;
         delete state.p1.ulti;
         state.p1.ticketMode = editCharMode;
       } else if (editCharTargetPlayer.id === 'p2' && state.p2) {
         state.p2.char = finalChar;
+        state.p2.charNames = charNames;
+        state.p2.charNotes = charNotes;
         delete state.p2.ulti;
         state.p2.ticketMode = editCharMode;
       } else {
@@ -8175,16 +8375,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           return;
         }
         player.char = finalChar;
+        player.charNames = charNames;
+        player.charNotes = charNotes;
         delete player.ulti;
         player.ticketMode = editCharMode;
       }
 
       saveState();
       closeEditPlayerCharModal();
-
-      if (currentActionPlayerId && String(currentActionPlayerId) === String(editCharTargetPlayer.id)) {
-        openPlayerActionModal(editCharTargetPlayer.id, editCharTargetPlayer.listType);
-      }
     }
 
     // ==========================================
@@ -8298,7 +8496,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             const tBg = tLabel === '1v1' ? '#0284c7' : '#7c3aed';
             const ticketBadge = `<span class="badge" style="background:${tBg}; color:#fff; font-size:0.72rem; font-weight:800;" title="Jenis Tiket: ${tLabel}">🎟️ ${tLabel}</span>`;
             
-            const noteHtml = p.note ? `<span class="queue-note">📝 ${escapeHtml(p.note)}</span>` : '';
+            const noteText = getPlayerNoteText(p);
+            const noteHtml = noteText ? `<span class="queue-note">📝 ${escapeHtml(noteText)}</span>` : '';
 
             item.innerHTML = `
               <div class="queue-item-left">
@@ -8313,14 +8512,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
                     ${wsBadge}
                   </div>
                   <div class="queue-player-details">
-                    <span class="queue-char-text">🥋 ${escapeHtml(formatChar(p.char))}</span>
+                    <span class="queue-char-text">🥋 ${escapeHtml(formatPlayerChar(p))}</span>
                     ${noteHtml}
                     <span class="queue-match-pill" title="Sisa Match: ${p.matchesLeft}">🎟️ ${p.matchesLeft} Match</span>
                   </div>
                 </div>
               </div>
               <div class="queue-item-right">
-                <button type="button" class="btn-queue-dots" onclick="openPlayerActionModal('${p.id}', 'queue')" title="Menu Aksi [ ${escapeHtml(p.name)} ]">
+                <button type="button" class="btn-queue-char" onclick="openEditPlayerCharModal('${p.id}', 'queue')" title="Ubah karakter dan catatan [ ${escapeHtml(p.name)} ]">
+                  CHAR
+                </button>
+                <button type="button" class="btn-queue-dots" onclick="openPlayerActionModal('${p.id}', 'queue', this)" title="Menu Aksi [ ${escapeHtml(p.name)} ]">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="12" cy="5" r="2.2"></circle>
                     <circle cx="12" cy="12" r="2.2"></circle>
@@ -8451,7 +8653,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             const tBg = tLabel === '1v1' ? '#0284c7' : '#7c3aed';
             const ticketBadge = `<span class="badge" style="background:${tBg}; color:#fff; font-size:0.72rem; font-weight:800;" title="Jenis Tiket: ${tLabel}">🎟️ ${tLabel}</span>`;
             
-            const noteHtml = p.note ? `<span class="queue-note">📝 ${escapeHtml(p.note)}</span>` : '';
+            const noteText = getPlayerNoteText(p);
+            const noteHtml = noteText ? `<span class="queue-note">📝 ${escapeHtml(noteText)}</span>` : '';
 
             item.innerHTML = `
               <div class="queue-item-left">
@@ -8466,14 +8669,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
                     ${wsBadge}
                   </div>
                   <div class="queue-player-details">
-                    <span class="queue-char-text">🥋 ${escapeHtml(formatChar(p.char))}</span>
+                    <span class="queue-char-text">🥋 ${escapeHtml(formatPlayerChar(p))}</span>
                     ${noteHtml}
                     <span class="queue-match-pill" title="Sisa Match: ${p.matchesLeft}">🎟️ ${p.matchesLeft} Match</span>
                   </div>
                 </div>
               </div>
               <div class="queue-item-right">
-                <button type="button" class="btn-queue-dots" onclick="openPlayerActionModal('${p.id}', 'saved')" title="Menu Aksi [ ${escapeHtml(p.name)} ]">
+                <button type="button" class="btn-queue-char" onclick="openEditPlayerCharModal('${p.id}', 'saved')" title="Ubah karakter dan catatan [ ${escapeHtml(p.name)} ]">
+                  CHAR
+                </button>
+                <button type="button" class="btn-queue-dots" onclick="openPlayerActionModal('${p.id}', 'saved', this)" title="Menu Aksi [ ${escapeHtml(p.name)} ]">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="12" cy="5" r="2.2"></circle>
                     <circle cx="12" cy="12" r="2.2"></circle>
@@ -8524,7 +8730,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       // P1
       if (state.p1) {
         document.getElementById('ov-p1-name').innerText = state.p1.name;
-        document.getElementById('ov-p1-char').innerText = formatChar(state.p1.char);
+        document.getElementById('ov-p1-char').innerText = formatPlayerChar(state.p1);
         document.getElementById('ov-p1-ws').innerText = state.p1.ws || 0;
         let ovP1Tickets = String(state.p1.matchesLeft);
         if (state.p1.bonusAnimUntil && Date.now() < state.p1.bonusAnimUntil) {
@@ -8549,7 +8755,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       // P2
       if (state.p2) {
         document.getElementById('ov-p2-name').innerText = state.p2.name;
-        document.getElementById('ov-p2-char').innerText = formatChar(state.p2.char);
+        document.getElementById('ov-p2-char').innerText = formatPlayerChar(state.p2);
         document.getElementById('ov-p2-ws').innerText = state.p2.ws || 0;
         let ovP2Tickets = String(state.p2.matchesLeft);
         if (state.p2.bonusAnimUntil && Date.now() < state.p2.bonusAnimUntil) {
@@ -8618,7 +8824,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               const qEl = document.createElement('div');
               qEl.className = 'overlay-qitem';
               qEl.innerHTML = `
-                <span style="font-weight:700;">#${globalSavedIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatChar(p.char))}</span>${p.note ? ` | <span style="font-weight:400; color:var(--c-slate);">📝 ${escapeHtml(p.note)}</span>` : ''}</span>
+                <span style="font-weight:700;">#${globalSavedIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatPlayerChar(p))}</span>${getPlayerNoteText(p) ? ` | <span style="font-weight:400; color:var(--c-slate); white-space:pre-wrap; overflow-wrap:anywhere;">📝 ${escapeHtml(getPlayerNoteText(p))}</span>` : ''}</span>
                 <span style="display:flex; gap:6px; align-items:center;">
                   <span class="badge badge-${itemCls}">${pTierLabel}</span>
                   <span style="font-size:0.85rem; font-weight:900; color:var(--c-white); background:rgba(255,255,255,0.12); padding:1px 6px; border-radius:3px; border:1px solid var(--c-slate); min-width:28px; text-align:center;">${p.matchesLeft}</span>
@@ -8676,7 +8882,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               const qEl = document.createElement('div');
               qEl.className = 'overlay-qitem';
               qEl.innerHTML = `
-                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatChar(p.char))}</span>${p.note ? ` | <span style="font-weight:400; color:var(--c-slate);">📝 ${escapeHtml(p.note)}</span>` : ''}</span>
+                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatPlayerChar(p))}</span>${getPlayerNoteText(p) ? ` | <span style="font-weight:400; color:var(--c-slate); white-space:pre-wrap; overflow-wrap:anywhere;">📝 ${escapeHtml(getPlayerNoteText(p))}</span>` : ''}</span>
                 <span style="display:flex; gap:6px; align-items:center;">
                   <span class="badge badge-fast">SB</span>
                   <span style="font-size:0.85rem; font-weight:900; color:var(--c-white); background:rgba(255,255,255,0.12); padding:1px 6px; border-radius:3px; border:1px solid var(--c-slate); min-width:28px; text-align:center;">${p.matchesLeft}</span>
@@ -8711,7 +8917,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               const qEl = document.createElement('div');
               qEl.className = 'overlay-qitem';
               qEl.innerHTML = `
-                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);"> ${escapeHtml(formatChar(p.char))}</span>${p.note ? ` | <span style="font-weight:400; color:var(--c-slate);">📝 ${escapeHtml(p.note)}</span>` : ''}</span>
+                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);"> ${escapeHtml(formatPlayerChar(p))}</span>${getPlayerNoteText(p) ? ` | <span style="font-weight:400; color:var(--c-slate); white-space:pre-wrap; overflow-wrap:anywhere;">📝 ${escapeHtml(getPlayerNoteText(p))}</span>` : ''}</span>
                 <span style="display:flex; gap:6px; align-items:center;">
                   <span class="badge badge-${itemCls}">${pTierLabel}</span>
                   <span style="font-size:0.85rem; font-weight:900; color:var(--c-white); background:rgba(255,255,255,0.12); padding:1px 6px; border-radius:3px; border:1px solid var(--c-slate); min-width:28px; text-align:center;">${p.matchesLeft}</span>

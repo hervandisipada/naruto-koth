@@ -7,7 +7,9 @@ $initialStateJson = '{}';
 try {
     $pdo = getDbConnection();
     $dbData = loadStateFromMySql($pdo, $roomKey);
-    $initialStateJson = json_encode($dbData['state'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $stateWithVer = $dbData['state'];
+    $stateWithVer['_version'] = (int) $dbData['version'];
+    $initialStateJson = json_encode($stateWithVer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     $initialStateJson = json_encode(getDefaultState(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
@@ -386,18 +388,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       line-height: 1.15;
     }
 
-    /* LARGE CHARACTER NAME */
-    .p-ulti {
-      font-size: 0.70rem;
-      color: #facc15;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-      line-height: 1.1;
-      max-width: 100%;
-    }
     .p-char {
       font-size: 0.82rem;
       color: rgba(255, 255, 255, 0.85);
@@ -722,6 +712,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       margin: 0 1px;
     }
 
+    .q-note {
+      color: #cbd5e1;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     @keyframes marqueeH {
       0%    { transform: translateX(0); }
       25%   { transform: translateX(0); }
@@ -919,7 +916,6 @@ include __DIR__ . '/includes/sidebar.php';
             <div id="p1-name" class="p-name">Menunggu...</div>
           </div>
           <div id="p1-char" class="p-char">-</div>
-          <div id="p1-ulti" class="p-ulti" style="display:none;"></div>
         </div>
         <div class="p-right">
           <div class="p-ws">
@@ -947,7 +943,6 @@ include __DIR__ . '/includes/sidebar.php';
             <span class="p-role-tag" id="p2-role-tag">P2</span>
           </div>
           <div id="p2-char" class="p-char">-</div>
-          <div id="p2-ulti" class="p-ulti" style="display:none;"></div>
         </div>
       </div>
     </div>
@@ -1006,6 +1001,7 @@ include __DIR__ . '/includes/sidebar.php';
     const NARUTO_NORM_MAP = {};
     NARUTO_CHARACTERS.forEach(c => {
       NARUTO_NORM_MAP[normCharName(c.name)] = c;
+      if (c.short1v1) NARUTO_NORM_MAP[normCharName(c.short1v1)] = c;
     });
 
     function findNarutoChar(name) {
@@ -1048,19 +1044,6 @@ include __DIR__ . '/includes/sidebar.php';
 
       const alpha = c.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
       return (alpha.length >= 3 ? alpha.slice(0, 3) : alpha) || 'CHR';
-    }
-
-    function getPlayerDefaultUlti(charName) {
-      if (!charName) return '';
-      const parts = String(charName).split('/').map(s => s.trim()).filter(Boolean);
-      const ultis = [];
-      for (const p of parts) {
-        const found = findNarutoChar(p);
-        if (found && found.ultis && found.ultis.length > 0) {
-          ultis.push(found.ultis[0]);
-        }
-      }
-      return ultis.join(' / ');
     }
 
     function formatChar(char) {
@@ -1275,35 +1258,55 @@ include __DIR__ . '/includes/sidebar.php';
       if (!incoming || typeof incoming !== 'object') return;
       state = incoming;
       sanitizeState(state);
+      _lastServerJson = JSON.stringify(state);
       // Tulis ke localStorage agar tab lain sync
       try {
-        localStorage.setItem('koth_naruto_state', JSON.stringify(state));
+        localStorage.setItem('koth_naruto_state', _lastServerJson);
       } catch (e) { }
       renderOverlay();
     }
 
     // Aturan Mutlak Antrean: Maks 3x VIP naik arena -> 1x FREE -> 3x VIP dst
     function interleaveVipFree(vipList, freeList, currentVipStreak = 0) {
+      if (!Array.isArray(vipList) || vipList.length === 0) return [...(freeList || [])];
+      if (!Array.isArray(freeList) || freeList.length === 0) return [...vipList];
+
       const result = [];
       let vIdx = 0;
       let fIdx = 0;
 
-      // Jatah VIP ronde pertama sebelum giliran 1x FREE (maksimal 3x VIP berturut-turut)
-      const firstBlockVipCount = Math.max(0, 3 - (currentVipStreak || 0));
-      if (firstBlockVipCount > 0) {
-        for (let i = 0; i < firstBlockVipCount && vIdx < vipList.length; i++) {
-          result.push(vipList[vIdx++]);
-        }
+      // Aturan Revisi: Semua VIP yang sudah mendaftar SEBELUM Free pertama HARUS tetap di depan Free tersebut!
+      // (Pemain Free yang baru mendaftar tidak boleh menyalip pemain VIP yang sudah lama mengantre)
+      const firstFree = freeList[0];
+      const firstFreeTime = (firstFree && typeof firstFree.registeredAt === 'number') ? firstFree.registeredAt : Infinity;
+
+      // 1. Masukkan semua VIP yang mendaftar sebelum Free pertama
+      while (vIdx < vipList.length && (vipList[vIdx].registeredAt || 0) <= firstFreeTime) {
+        result.push(vipList[vIdx++]);
       }
 
+      // 2. Jika VIP yang mendaftar sebelum Free pertama kurang dari jatah ronde 3x VIP,
+      // maka VIP baru (yang daftar setelah Free) boleh melengkapi kuota awal ronde pertama
+      const initialVipCount = result.length;
+      const remainingInitialQuota = Math.max(0, 3 - (currentVipStreak || 0) - initialVipCount);
+      for (let i = 0; i < remainingInitialQuota && vIdx < vipList.length; i++) {
+        result.push(vipList[vIdx++]);
+      }
+
+      // 3. Masukkan Free pertama
+      if (fIdx < freeList.length) {
+        result.push(freeList[fIdx++]);
+      }
+
+      // 4. Lanjutkan giliran standar: 3x VIP -> 1x FREE -> 3x VIP dst
       while (vIdx < vipList.length || fIdx < freeList.length) {
-        // Giliran 1x FREE
-        if (fIdx < freeList.length) {
-          result.push(freeList[fIdx++]);
-        }
         // Giliran 3x VIP
         for (let i = 0; i < 3 && vIdx < vipList.length; i++) {
           result.push(vipList[vIdx++]);
+        }
+        // Giliran 1x FREE
+        if (fIdx < freeList.length) {
+          result.push(freeList[fIdx++]);
         }
       }
 
@@ -1420,18 +1423,7 @@ include __DIR__ . '/includes/sidebar.php';
         p1Name.innerText = state.p1.name;
         const fChar1 = formatChar(state.p1.char);
         p1Char.innerText = fChar1;
-        p1Char.title = state.p1.char || fChar1;
-        const p1UltiEl = document.getElementById('p1-ulti');
-        if (p1UltiEl) {
-          const p1Ulti = state.p1.ulti || getPlayerDefaultUlti(state.p1.char);
-          if (p1Ulti && p1Ulti !== '-' && p1Ulti !== 'TBA') {
-            p1UltiEl.innerText = `⚡ ${p1Ulti}`;
-            p1UltiEl.title = `Ultimate: ${p1Ulti}`;
-            p1UltiEl.style.display = 'block';
-          } else {
-            p1UltiEl.style.display = 'none';
-          }
-        }
+        p1Char.title = fChar1;
         if (fChar1.length > 25) {
           p1Char.style.fontSize = '0.70rem';
         } else if (fChar1.length > 18) {
@@ -1465,8 +1457,6 @@ include __DIR__ . '/includes/sidebar.php';
 
         p1Name.innerText = "Menunggu...";
         p1Char.innerText = "-";
-        const p1UltiEl = document.getElementById('p1-ulti');
-        if (p1UltiEl) p1UltiEl.style.display = 'none';
         p1Ws.innerText = "0";
         p1Tickets.innerText = "-";
         if (p1Bonus) p1Bonus.style.display = 'none';
@@ -1491,18 +1481,7 @@ include __DIR__ . '/includes/sidebar.php';
         p2Name.innerText = state.p2.name;
         const fChar2 = formatChar(state.p2.char);
         p2Char.innerText = fChar2;
-        p2Char.title = state.p2.char || fChar2;
-        const p2UltiEl = document.getElementById('p2-ulti');
-        if (p2UltiEl) {
-          const p2Ulti = state.p2.ulti || getPlayerDefaultUlti(state.p2.char);
-          if (p2Ulti && p2Ulti !== '-' && p2Ulti !== 'TBA') {
-            p2UltiEl.innerText = `⚡ ${p2Ulti}`;
-            p2UltiEl.title = `Ultimate: ${p2Ulti}`;
-            p2UltiEl.style.display = 'block';
-          } else {
-            p2UltiEl.style.display = 'none';
-          }
-        }
+        p2Char.title = fChar2;
         if (fChar2.length > 25) {
           p2Char.style.fontSize = '0.70rem';
         } else if (fChar2.length > 18) {
@@ -1536,8 +1515,6 @@ include __DIR__ . '/includes/sidebar.php';
 
         p2Name.innerText = "Menunggu...";
         p2Char.innerText = "-";
-        const p2UltiEl = document.getElementById('p2-ulti');
-        if (p2UltiEl) p2UltiEl.style.display = 'none';
         p2Ws.innerText = "0";
         p2Tickets.innerText = "-";
         if (p2Bonus) p2Bonus.style.display = 'none';
@@ -1617,6 +1594,7 @@ include __DIR__ . '/includes/sidebar.php';
                       <span class="q-name">${escapeHtml(p.name)}</span>
                       <span class="q-sep">|</span>
                       <span class="q-char">${escapeHtml(formatChar(p.char))}</span>
+                      ${p.note ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(p.note)}</span>` : ''}
                     </div>
                   </div>
                   <div class="q-right">
@@ -1634,26 +1612,29 @@ include __DIR__ . '/includes/sidebar.php';
       } else {
         if (qSectionTitle) qSectionTitle.innerText = 'MATCH QUEUE';
         
-        // SROBOT dipisahkan; VIP & FREE disatukan dengan aturan mutlak: maks 3x VIP naik arena -> 1x FREE -> 3x VIP dst
+        const activeMode = String(state.masterMode || '1v1').toUpperCase();
+        const queueMode = activeMode === 'DUO' ? 'DUO' : (activeMode === 'TIM' || activeMode === 'TRIO' ? 'TIM' : '1v1');
+        if (qSectionTitle) qSectionTitle.innerText = `MATCH QUEUE - ${queueMode}`;
+
+        // Show only players registered for the selected arena mode.
         const fastPlayers = [];
-        const vipPlayers = [];
-        const freePlayers = [];
+        const vipFreePlayers = [];
 
         (state.queue || []).forEach(p => {
+          const playerMode = String(p.ticketMode || '1v1').toUpperCase();
+          const normalizedPlayerMode = playerMode === 'DUO' ? 'DUO' : (playerMode === 'TIM' || playerMode === 'TRIO' ? 'TIM' : '1v1');
+          if (normalizedPlayerMode !== queueMode) return;
           const pTier = getTierLabel(p.type);
           if (pTier === 'SB') fastPlayers.push(p);
-          else if (pTier === 'VIP') vipPlayers.push(p);
-          else freePlayers.push(p);
+          else vipFreePlayers.push(p);
         });
 
-        const curStreak = freePlayers.length === 0 ? 0 : (state.vipConsecutiveCount || 0);
-        const interleavedVipFree = interleaveVipFree(vipPlayers, freePlayers, curStreak);
-        const qList = [...fastPlayers, ...interleavedVipFree];
+        const qList = [...fastPlayers, ...vipFreePlayers];
 
         qTotal.innerText = `${qList.length} Pemain`;
 
         if (qList.length === 0) {
-          qContainer.innerHTML = '<div class="empty-queue">(Match Queue Kosong)</div>';
+          qContainer.innerHTML = `<div class="empty-queue">(Antrean ${queueMode} Kosong)</div>`;
         } else {
           qContainer.innerHTML = '';
           let globalIdx = 0;
@@ -1693,6 +1674,7 @@ include __DIR__ . '/includes/sidebar.php';
                     <span class="q-name">${escapeHtml(p.name)}</span>
                     <span class="q-sep">|</span>
                     <span class="q-char">${escapeHtml(formatChar(p.char))}</span>
+                    ${p.note ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(p.note)}</span>` : ''}
                   </div>
                 </div>
                 <div class="q-right">
@@ -1722,19 +1704,19 @@ include __DIR__ . '/includes/sidebar.php';
                 <span>VIP & FREE</span>
                 <span class="tier-status-tag ${statusClassVip}">VIP: ${statusVipLabel}</span>
                 <span class="tier-status-tag ${statusClassFree}">FREE: ${statusFreeLabel}</span>
-                <span>(${interleavedVipFree.length})</span>
+                <span>(${vipFreePlayers.length})</span>
               </div>
               <span class="th-ticket">MATCH</span>
             </div>
           `;
 
-          if (interleavedVipFree.length === 0) {
+          if (vipFreePlayers.length === 0) {
             const emptyDiv = document.createElement('div');
             emptyDiv.className = 'tier-empty';
             emptyDiv.innerText = '(Kosong)';
             vipFreeSec.appendChild(emptyDiv);
           } else {
-            interleavedVipFree.forEach(p => {
+            vipFreePlayers.forEach(p => {
               globalIdx++;
               const pTierLabel = getTierLabel(p.type);
               const rowCls = getTierCls(p.type);
@@ -1747,6 +1729,7 @@ include __DIR__ . '/includes/sidebar.php';
                     <span class="q-name">${escapeHtml(p.name)}</span>
                     <span class="q-sep">|</span>
                     <span class="q-char">${escapeHtml(formatChar(p.char))}</span>
+                    ${p.note ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(p.note)}</span>` : ''}
                   </div>
                 </div>
                 <div class="q-right">
@@ -1858,12 +1841,13 @@ include __DIR__ . '/includes/sidebar.php';
     const STREAM_KEY = <?= json_encode($roomKey) ?>;
     const streamKey = STREAM_KEY;
     const MQTT_TOPIC = `koth/naruto/${STREAM_KEY}`;
-    let _lastServerJson = '';
+    let _lastServerJson = JSON.stringify(state);
 
     // Instant Realtime Local Sync (0ms BroadcastChannel across all browser tabs / OBS / TikTok Studio)
     const kothSyncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('koth_broadcast_' + STREAM_KEY) : null;
     if (kothSyncChannel) {
       kothSyncChannel.onmessage = (event) => {
+        if (window.location.protocol.startsWith('http')) return;
         if (event.data && event.data.state) {
           _lastServerJson = JSON.stringify(event.data.state);
           applyState(event.data.state);
@@ -1886,18 +1870,31 @@ include __DIR__ . '/includes/sidebar.php';
       return `${getAppBaseUrl()}api/state.php?room=${encodeURIComponent(STREAM_KEY)}`;
     }
 
+    let dbStateFetchInFlight = false;
+
     function fetchStateFromDb() {
-      if (!window.location.protocol.startsWith('http')) return;
+      if (!window.location.protocol.startsWith('http') || dbStateFetchInFlight) return;
+      dbStateFetchInFlight = true;
       fetch(getStateApiUrl(), { cache: 'no-store' })
-        .then(res => res.ok ? res.json() : null)
+        .then(res => {
+          if (!res.ok) throw new Error(`State API returned HTTP ${res.status}`);
+          return res.json();
+        })
         .then(data => {
           if (!data || typeof data !== 'object') return;
-          const raw = JSON.stringify(data);
-          if (raw === _lastServerJson) return;
-          _lastServerJson = raw;
+          sanitizeState(data);
+          const incomingVersion = Number(data._version);
+          const currentVersion = Number(state && state._version);
+          if (Number.isFinite(incomingVersion) && Number.isFinite(currentVersion) && incomingVersion < currentVersion) return;
+          const cleanData = JSON.stringify(data);
+          if (cleanData === _lastServerJson) return;
+          _lastServerJson = cleanData;
           applyState(data);
         })
-        .catch(() => { });
+        .catch(err => console.warn('MySQL state fetch error:', err))
+        .finally(() => {
+          dbStateFetchInFlight = false;
+        });
     }
 
     function loadFromLocalStorage() {
@@ -1925,6 +1922,9 @@ include __DIR__ . '/includes/sidebar.php';
     }
 
     function connectCloudMQTT() {
+      // Jika diakses via HTTP lokal / server PHP, Database MySQL adalah single source of truth absolut!
+      // Jangan hubungkan MQTT yang berisiko menimpa state dengan pesan usang.
+      if (window.location.protocol.startsWith('http')) return;
       if (typeof mqtt === 'undefined') return;
       try {
         const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
@@ -1954,6 +1954,7 @@ include __DIR__ . '/includes/sidebar.php';
     loadFromLocalStorage();
     window.addEventListener('DOMContentLoaded', renderOverlay);
     window.addEventListener('storage', (e) => {
+      if (window.location.protocol.startsWith('http')) return;
       if (e.key === 'koth_naruto_state' && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
@@ -1966,7 +1967,7 @@ include __DIR__ . '/includes/sidebar.php';
     connectCloudMQTT();
     fetchStateFromDb();
     if (window.location.protocol.startsWith('http')) {
-      setInterval(fetchStateFromDb, 2000);
+      setInterval(fetchStateFromDb, 1000);
     }
   </script>
 </body>

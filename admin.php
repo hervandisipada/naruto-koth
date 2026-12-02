@@ -8,7 +8,9 @@ $initialStateJson = '{}';
 try {
   $pdo = getDbConnection();
   $dbData = loadStateFromMySql($pdo, $roomKey);
-  $initialStateJson = json_encode($dbData['state'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+  $stateWithVer = $dbData['state'];
+  $stateWithVer['_version'] = (int) $dbData['version'];
+  $initialStateJson = json_encode($stateWithVer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
   $initialStateJson = json_encode(getDefaultState(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
@@ -75,6 +77,18 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       };
     }
 
+    function getPaymentStatusLabel(player) {
+      if (player.giftConfirmed === true) return 'Sudah bayar';
+      if (player.giftConfirmed === false) return 'Belum bayar';
+      return 'Belum dikonfirmasi';
+    }
+
+    function getPaymentMethodLabel(method) {
+      if (method === 'tiktok') return 'Gift Koin di TikTok Live';
+      if (method === 'sociabuzz') return 'SociaBuzz';
+      return '';
+    }
+
     function renderPendingApprovals() {
       const container = document.getElementById('pending-list-container');
       const countEl = document.getElementById('pending-count');
@@ -119,6 +133,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             </div>
           `;
         }
+        const paymentMethodLabel = getPaymentMethodLabel(p.paymentMethod);
+        const paymentStatusHtml = tierLabel === 'VIP' || tierLabel === 'SROBOT'
+          ? `<div style="margin-top:4px; font-size:0.73rem; font-weight:800; color:${p.giftConfirmed === true ? '#86efac' : '#fca5a5'};">Status pembayaran: ${getPaymentStatusLabel(p)}${paymentMethodLabel ? ` • Metode: ${paymentMethodLabel}` : ''}</div>`
+          : '';
 
         let timeStr = '';
         if (p.registeredAt) {
@@ -151,13 +169,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               ${timeStr ? `<span style="font-size: 0.70rem; color: var(--text-muted); opacity: 0.7;">(${timeStr})</span>` : ''}
             </div>
             <div style="font-size: 0.82rem; color: var(--text-muted); font-weight: 700;">
-              🎮 Karakter: <span style="color: var(--c-white); font-weight: 800;">${p.char || '-'}</span>
-              ${p.ulti && p.ulti !== '-' ? `<span style="color: #facc15; font-size: 0.75rem; margin-left: 6px;">⚡ ${p.ulti}</span>` : ''}
+              🎮 Karakter: <span style="color: var(--c-white); font-weight: 800;">${escapeHtml(formatChar(p.char))}</span>
+              ${p.note ? `<span style="display:block; margin-top:3px;">📝 Catatan: <span style="color:var(--c-white);">${escapeHtml(p.note)}</span></span>` : ''}
             </div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
               🎟️ Match: <b style="color: var(--c-white);">${matches} Match</b>
             </div>
             ${priceHtml}
+            ${paymentStatusHtml}
           </div>
           <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
             <button type="button" class="btn btn-sm btn-secondary" onclick="openPendingNotifModalForPlayer('${p.id}')" title="Buka Modal Tinjauan / Konfirmasi" style="font-weight: 800; font-size: 0.78rem; padding: 6px 10px; background: #393E46; color:#EEEEEE; border-color:#929AAB;">
@@ -321,7 +340,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const tierEl = document.getElementById('notif-player-tier');
       const modeEl = document.getElementById('notif-player-mode');
       const charEl = document.getElementById('notif-player-char');
-      const ultiEl = document.getElementById('notif-player-ulti');
+      const noteEl = document.getElementById('notif-player-note');
       const matchesEl = document.getElementById('notif-player-matches');
       const priceEl = document.getElementById('notif-player-price');
       const counterEl = document.getElementById('notif-pending-counter');
@@ -333,14 +352,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         tierEl.innerText = tierLabel;
       }
       if (modeEl) modeEl.innerText = mode;
-      if (charEl) charEl.innerText = p.char || '-';
-      if (ultiEl) {
-        if (p.ulti && p.ulti !== '-') {
-          ultiEl.style.display = 'block';
-          ultiEl.innerText = `⚡ Jurus: ${p.ulti}`;
-        } else {
-          ultiEl.style.display = 'none';
-        }
+      if (charEl) charEl.innerText = formatChar(p.char);
+      if (noteEl) {
+        noteEl.style.display = p.note ? 'block' : 'none';
+        noteEl.innerText = p.note ? `📝 Catatan: ${p.note}` : '';
       }
       if (matchesEl) matchesEl.innerText = `${matches} Match`;
 
@@ -361,6 +376,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               <span style="color:#facc15;">🪙 ${pr.totalCoins} Koin TikTok</span>
               <span style="color:#929AAB;">atau</span>
               <span style="color:#4ade80;">💳 Rp ${pr.totalRpFormatted} (SociaBuzz)</span>
+            </div>
+            <div style="font-size:0.74rem; font-weight:800; margin-top:5px; color:${p.giftConfirmed === true ? '#86efac' : '#fca5a5'};">
+              Status pembayaran: ${getPaymentStatusLabel(p)}${getPaymentMethodLabel(p.paymentMethod) ? ` • Metode: ${getPaymentMethodLabel(p.paymentMethod)}` : ''}
             </div>
           `;
         } else {
@@ -432,7 +450,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             id: 'demo_pnd_' + Date.now(),
             name: 'Pemain_VIP_Demo',
             char: 'Naruto (Kurama Link Mode)',
-            ulti: 'Bijudama Rasenshuriken',
+            note: 'Contoh catatan',
             matchesLeft: 3,
             type: 'VIP',
             ticketMode: state.masterMode || '1v1',
@@ -453,7 +471,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       currentEditingPendingId = id;
       document.getElementById('edit-pending-name').value = player.name || '';
       document.getElementById('edit-pending-char').value = player.char || '';
-      document.getElementById('edit-pending-ulti').value = player.ulti || '';
+      document.getElementById('edit-pending-note').value = player.note || '';
       document.getElementById('edit-pending-matches').value = player.matchesLeft || 1;
       document.getElementById('edit-pending-tier').value = (player.type === 'SROBOT' || player.type === 'SB') ? 'SROBOT' : (player.type === 'VIP' ? 'VIP' : 'FREE');
       document.getElementById('edit-pending-mode').value = player.ticketMode || '1v1';
@@ -473,7 +491,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const newName = document.getElementById('edit-pending-name').value.trim();
       const newChar = document.getElementById('edit-pending-char').value.trim();
-      const newUlti = document.getElementById('edit-pending-ulti').value.trim();
+      const newNote = document.getElementById('edit-pending-note').value.trim();
       const newMatches = parseInt(document.getElementById('edit-pending-matches').value) || 1;
       const newTier = document.getElementById('edit-pending-tier').value;
       const newMode = document.getElementById('edit-pending-mode').value;
@@ -489,7 +507,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       player.name = newName;
       player.char = newChar;
-      player.ulti = newUlti;
+      player.note = newNote;
       player.matchesLeft = newMatches;
       player.type = newTier;
       player.ticketMode = newMode;
@@ -1244,21 +1262,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       font-size: 0.84rem;
     }
 
-    .queue-ulti-pill {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: #facc15;
-      background: rgba(234, 179, 8, 0.15);
-      border: 1px solid rgba(234, 179, 8, 0.35);
-      padding: 1px 7px;
-      border-radius: 4px;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
+    .queue-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
       max-width: 240px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
 
     .queue-match-pill {
@@ -2543,12 +2551,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     </div>
     <div style="margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
       <button type="button" class="tab-btn"
-        style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(168, 85, 247, 0.25)); color: #f472b6; border: 1.5px solid #ec4899; font-weight: 800; display: inline-flex; align-items: center; gap: 6px;"
-        onclick="openTikTokBotModal()" title="Pengaturan & Status Bot Auto-Queue TikTok Live">
-        <span>🤖 Bot TikTok Live</span>
-        <span id="admin-bot-status-pill" style="font-size: 0.68rem; padding: 1px 6px; border-radius: 4px; background: rgba(34, 197, 94, 0.25); color: #86efac; border: 1px solid #22c55e;">ON</span>
-      </button>
-      <button type="button" class="tab-btn"
         style="background: rgba(234, 179, 8, 0.18); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.4);"
         onclick="changeAdminPin()" title="Ubah PIN Admin di database MySQL">🔑 Ubah PIN</button>
       <button type="button" class="tab-btn"
@@ -2615,10 +2617,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             <span class="role-badge" id="p1-role-badge">P1</span>
             <div id="p1-name" class="player-name">Kosong</div>
             <div id="p1-char" class="player-char">-</div>
-            <div id="p1-ulti-row"
-              style="display:none; font-size:0.75rem; color:var(--accent-gold); font-weight:700; margin-top:2px;">
-              <span>⚡ </span><span id="p1-ulti">-</span>
-            </div>
             <div class="player-stats">
               <span>WS: <span id="p1-ws" class="stat-val">0</span> <span id="p1-bonus-badge" class="badge"
                   style="display:none; background:var(--c-dark); color:var(--c-white); font-size:0.72rem; border:1px solid var(--c-slate);">+1
@@ -2656,10 +2654,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             <span class="role-badge" id="p2-role-badge">P2</span>
             <div id="p2-name" class="player-name">Kosong</div>
             <div id="p2-char" class="player-char">-</div>
-            <div id="p2-ulti-row"
-              style="display:none; font-size:0.75rem; color:var(--accent-gold); font-weight:700; margin-top:2px;">
-              <span>⚡ </span><span id="p2-ulti">-</span>
-            </div>
             <div class="player-stats">
               <span>WS: <span id="p2-ws" class="stat-val">0</span> <span id="p2-bonus-badge" class="badge"
                   style="display:none; background:var(--c-dark); color:var(--c-white); font-size:0.75rem; border:1px solid var(--c-slate);">+1
@@ -2773,7 +2767,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         <div id="subtab-queue-content">
           <div
             style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
-            <span style="font-size: 0.82rem; color: var(--text-muted);">Pemain dalam match queue:</span>
+            <span id="queue-active-mode-label" style="font-size: 0.82rem; color: var(--text-muted);">Pemain dalam match queue:</span>
             <button class="btn btn-sm btn-danger" onclick="clearQueue()">Reset Match Queue</button>
           </div>
           <div id="queue-list-container"></div>
@@ -3138,8 +3132,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             <span id="admin-reg-char-badge" style="font-size: 0.75rem; font-weight: 800; color: #facc15; background: rgba(234, 179, 8, 0.15); padding: 2px 8px; border-radius: 4px;">Belum dipilih</span>
           </div>
 
-          <!-- Search Input Karakter atau Ulti -->
-          <input type="text" id="admin-reg-char-search" class="form-control" placeholder="🔍 Cari nama karakter atau ulti (misal: Sasuke, kilat, malam...)" autocomplete="off" oninput="renderAdminRegCharGrid()">
+          <!-- Search Input Karakter -->
+          <input type="text" id="admin-reg-char-search" class="form-control"           placeholder="🔍 Cari nama karakter..." autocomplete="off" oninput="renderAdminRegCharGrid()">
 
           <!-- Alphabet Filter Bar -->
           <div class="alphabet-filter-bar" id="admin-reg-alpha-bar" style="display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px;">
@@ -3150,39 +3144,21 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           <div class="char-grid-container admin-char-grid" id="admin-reg-char-grid" style="max-height: 250px; overflow-y: auto;">
             <!-- Rendered cards -->
           </div>
+          <div class="form-group">
+            <label for="admin-reg-note-input" style="font-size:0.82rem; font-weight:800; color:var(--text-light);">Catatan (opsional)</label>
+            <textarea id="admin-reg-note-input" class="form-control" rows="2" maxlength="300" placeholder="Catatan untuk admin / overlay..."></textarea>
+          </div>
         </div>
 
-        <!-- STEP 3: PILIH ULTI -->
+        <!-- STEP 3: RINGKASAN FREE -->
         <div id="admin-reg-step-3" style="display: none; flex-direction: column; gap: 12px;">
-          <!-- Multi-slot ulti container -->
-          <div id="admin-reg-slots-ulti-container">
-            <!-- Rendered dynamically per slot -->
-          </div>
-
-          <!-- Multi ulti box (fallback / single slot) -->
-          <div id="admin-reg-multi-ulti-box" style="display: none;">
-            <div style="font-size: 0.82rem; font-weight: 800; color: var(--text-light); margin-bottom: 8px;">
-              ⚡ Karakter ini memiliki lebih dari 1 jurus Ulti. Pilih salah satu:
-            </div>
-            <div class="ulti-options-grid" id="admin-reg-ulti-options">
-              <!-- Ulti card items -->
-            </div>
-          </div>
-
-          <!-- Single ulti box (fallback / single slot) -->
-          <div id="admin-reg-single-ulti-box" style="display: none; background: rgba(0,0,0,0.3); border: 1.5px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 12px; text-align: center;">
-            <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Jurus Ultimate Terkunci:</div>
-            <div id="admin-reg-single-ulti-name" style="font-size: 1rem; font-weight: 900; color: var(--accent-gold);"></div>
-          </div>
-
-          <!-- Ringkasan jika tier FREE (karena FREE selesai di langkah 3) -->
           <div id="admin-reg-free-summary-box" style="display: none; background: rgba(34, 197, 94, 0.08); border: 1.5px solid rgba(34, 197, 94, 0.3); border-radius: 8px; padding: 12px;">
-            <div style="font-size: 0.8rem; font-weight: 800; color: #4ade80; margin-bottom: 8px;">📋 Ringkasan Pendaftaran Free Request:</div>
+            <div style="font-size: 0.8rem; font-weight: 800; color: #4ade80; margin-bottom: 8px;">Ringkasan Pendaftaran Free Request:</div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.8rem;">
               <div><span style="color:var(--text-muted)">Nama TT:</span> <b id="admin-sum-free-name" style="color:#fff;">-</b></div>
               <div><span style="color:var(--text-muted)">Tiket:</span> <b id="admin-sum-free-ticket" style="color:#fff;">1v1</b></div>
               <div style="grid-column: 1 / -1;"><span style="color:var(--text-muted)">Karakter:</span> <b id="admin-sum-free-char" style="color:var(--accent-gold);">-</b></div>
-              <div style="grid-column: 1 / -1;"><span style="color:var(--text-muted)">Ulti:</span> <b id="admin-sum-free-ulti" style="color:#fde047;">-</b></div>
+              <div style="grid-column: 1 / -1;"><span style="color:var(--text-muted)">Catatan:</span> <b id="admin-sum-free-note" style="color:#fff;">-</b></div>
             </div>
           </div>
         </div>
@@ -3215,22 +3191,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           </div>
         </div>
 
-        <!-- STEP 5: INFO PEMBAYARAN & KONFIRMASI (KHUSUS VIP / SROBOT) -->
+        <!-- STEP 5: KONFIRMASI (KHUSUS VIP / SROBOT) -->
         <div id="admin-reg-step-5" style="display: none; flex-direction: column; gap: 12px;">
-          <div class="price-display-card" style="background: linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(168, 85, 247, 0.12)); border: 1.5px solid #eab308; border-radius: 10px; padding: 12px; text-align: center;">
-            <div style="font-size: 0.78rem; font-weight: 800; color: #fde047; text-transform: uppercase;">💳 Info Pembayaran & Donasi:</div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
-              <div style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 6px;">
-                <div style="font-size:0.7rem; color:var(--text-muted);">🎁 TikTok Gift:</div>
-                <div id="admin-final-coins" style="font-size:1.15rem; font-weight:900; color:#facc15;">5 Koin</div>
-              </div>
-              <div style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 6px;">
-                <div style="font-size:0.7rem; color:var(--text-muted);">💳 SociaBuzz:</div>
-                <div id="admin-final-rp" style="font-size:1.15rem; font-weight:900; color:#4ade80;">Rp 1.000</div>
-              </div>
-            </div>
-          </div>
-
           <div style="background: rgba(0,0,0,0.3); border: 1.5px solid var(--border-color); border-radius: 8px; padding: 12px;">
             <div style="font-size: 0.8rem; font-weight: 800; color: var(--accent-gold); margin-bottom: 8px;">📋 Ringkasan Pendaftaran Berbayar:</div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.8rem;">
@@ -3239,7 +3201,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               <div><span style="color:var(--text-muted)">Tiket:</span> <b id="admin-sum-paid-ticket" style="color:#fff;">1v1</b></div>
               <div><span style="color:var(--text-muted)">Match:</span> <b id="admin-sum-paid-match" style="color:#4ade80;">1 Match</b></div>
               <div style="grid-column: 1 / -1;"><span style="color:var(--text-muted)">Karakter:</span> <b id="admin-sum-paid-char" style="color:var(--accent-gold);">-</b></div>
-              <div style="grid-column: 1 / -1;"><span style="color:var(--text-muted)">Ulti:</span> <b id="admin-sum-paid-ulti" style="color:#fde047;">-</b></div>
+              <div style="grid-column: 1 / -1;"><span style="color:var(--text-muted)">Catatan:</span> <b id="admin-sum-paid-note" style="color:#fff;">-</b></div>
             </div>
           </div>
         </div>
@@ -3256,7 +3218,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           Lanjut ke Karakter ➔
         </button>
         
-        <!-- Submit Buttons (Visible on Final Step: Step 3 for FREE, Step 5 for VIP/SROBOT) -->
+        <!-- Submit Buttons (Visible on the final registration step) -->
         <button type="button" id="btn-admin-reg-queue" class="btn btn-sm btn-primary" onclick="submitAdminRegistration('queue')" style="display: none; padding: 8px 14px; font-weight: 800; background: #22c55e; border-color: #16a34a;">
           ➕ Masuk Antrean
         </button>
@@ -3342,116 +3304,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     </div>
   </div>
 
-  <!-- MODAL TIKTOK LIVE AUTO-QUEUE BOT CONTROLS -->
-  <div id="modal-tiktok-bot" class="modal-overlay" onclick="if(event.target === this) closeTikTokBotModal()">
-    <div class="modal-box"
-      style="max-width: 540px; width: 100%; max-height: 92vh; display: flex; flex-direction: column; padding: 18px 20px; border: 2px solid #ec4899; box-shadow: 0 16px 40px rgba(0,0,0,0.85); border-radius: 12px; color: var(--text-light); background: var(--panel-bg);">
-      
-      <!-- Modal Header -->
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; flex-shrink: 0;">
-        <h3 style="margin: 0; color: #f472b6; font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; gap: 8px;">
-          <span>🤖</span> <span>Bot TikTok Live Auto-Queue</span>
-        </h3>
-        <button type="button" class="btn btn-sm btn-danger" onclick="closeTikTokBotModal()"
-          style="padding: 2px 8px; font-weight: 900; font-size: 1rem; border-radius: 4px;">✕</button>
-      </div>
-
-      <!-- Scrollable Body -->
-      <div style="overflow-y: auto; padding-right: 4px; display: flex; flex-direction: column; gap: 12px;">
-        
-        <!-- Status & Host Card -->
-        <div style="background: rgba(255, 255, 255, 0.04); border: 1.5px solid var(--border-color); border-radius: 8px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-          <div>
-            <div style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Target Host Live:</div>
-            <div style="font-size: 1.05rem; font-weight: 900; color: #38bdf8;">@herzg1209</div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span id="bot-toggle-label" style="font-size: 0.8rem; font-weight: 800; color: #86efac;">Status: AKTIF</span>
-            <button type="button" id="btn-toggle-bot" class="btn btn-sm" onclick="toggleBotStatus()"
-              style="padding: 6px 14px; font-weight: 800; border-radius: 6px; background: rgba(34, 197, 94, 0.2); border: 1.5px solid #22c55e; color: #86efac;">
-              Jeda Bot
-            </button>
-          </div>
-        </div>
-
-        <!-- Aturan Pengambilan Nama -->
-        <div style="background: rgba(56, 189, 248, 0.1); border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.45; color: #bae6fd;">
-          <b style="color: #38bdf8;">📌 Ketentuan Nama Pemain:</b><br>
-          Nama yang masuk ke antrean adalah <b>Nama Akun TikTok (Display Name/Nickname)</b>, bukan username @... (Contoh: "Hervandi", bukan @herzg1209).
-        </div>
-
-        <!-- Fitur Balasan Chat Otomatis -->
-        <div style="background: rgba(168, 85, 247, 0.1); border: 1.5px solid rgba(168, 85, 247, 0.35); border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; line-height: 1.45; color: #e9d5ff;">
-          <b style="color: #c084fc;">💬 Fitur Balasan Chat Otomatis (Auto-Reply):</b><br>
-          Bot otomatis membalas komentar viewer di chat TikTok dengan <b>tag @username</b> penonton, memberikan konfirmasi status antrean (FREE, VIP, SROBOT, menunggu persetujuan, atau alasan penolakan).
-        </div>
-
-        <!-- Format Komentar Viewer -->
-        <div style="background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; color: var(--text-light); line-height: 1.45;">
-          <div style="font-weight: 800; color: var(--accent-gold); margin-bottom: 6px;">💬 Format Komentar Viewer di Live Chat:</div>
-          <div style="display: flex; flex-direction: column; gap: 5px; font-family: monospace; font-size: 0.8rem;">
-            <div>• <b style="color: #4ade80;">FREE</b>: <code>!req &lt;karakter&gt;</code> atau <code>!free &lt;karakter&gt;</code> <span style="color: #86efac;">(Langsung masuk antrean)</span></div>
-            <div>• <b style="color: #f59e0b;">VIP</b>: <code>!req vip &lt;karakter&gt;</code> atau <code>!vip &lt;karakter&gt;</code> <span style="color: #fde68a;">(Auto jika gift 5 koin, atau persetujuan admin)</span></div>
-            <div>• <b style="color: #a855f7;">SROBOT</b>: <code>!req srobot &lt;karakter&gt;</code> atau <code>!sb &lt;karakter&gt;</code> <span style="color: #e9d5ff;">(Auto jika gift 30 koin, atau persetujuan admin)</span></div>
-            <div style="color: #94a3b8; font-size: 0.74rem; margin-top: 3px;">• Mode DUO/TIM gunakan garis miring, misal: <code>!req vip Sasuke / Naruto</code></div>
-          </div>
-        </div>
-
-        <!-- Test Form Langsung dari Admin -->
-        <div style="background: rgba(236, 72, 153, 0.08); border: 1.5px solid rgba(236, 72, 153, 0.35); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="font-size: 0.82rem; font-weight: 800; color: #f472b6;">🧪 Simulasi Tes Komentar & Gift Live:</div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <input type="text" id="admin-bot-test-name" class="form-control" placeholder="Nama TikTok (Display Name)" value="Penonton TikTok" style="flex: 1; min-width: 140px; padding: 6px 10px; font-size: 0.82rem;">
-            <input type="text" id="admin-bot-test-comment" class="form-control" placeholder="Komentar (misal: !req Minato)" value="!req Naruto Sage" style="flex: 1.5; min-width: 180px; padding: 6px 10px; font-size: 0.82rem;">
-          </div>
-
-          <!-- Quick Presets -->
-          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px;">
-            <button type="button" class="btn btn-sm" onclick="document.getElementById('admin-bot-test-comment').value='!req Naruto Sage'" style="background: rgba(74, 222, 128, 0.2); border: 1px solid #4ade80; color: #86efac; font-size: 0.72rem; padding: 3px 8px;">
-              Tes Free
-            </button>
-            <button type="button" class="btn btn-sm" onclick="document.getElementById('admin-bot-test-comment').value='!req vip Sasuke PDS'" style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fde68a; font-size: 0.72rem; padding: 3px 8px;">
-              Tes VIP
-            </button>
-            <button type="button" class="btn btn-sm" onclick="document.getElementById('admin-bot-test-comment').value='!req srobot Minato Reanimated'" style="background: rgba(168, 85, 247, 0.2); border: 1px solid #a855f7; color: #e9d5ff; font-size: 0.72rem; padding: 3px 8px;">
-              Tes Srobot
-            </button>
-          </div>
-
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
-            <button type="button" class="btn btn-sm" onclick="submitAdminBotTest()" style="flex: 1; background: #ec4899; color: #fff; font-weight: 800; padding: 7px 12px; border-radius: 6px; border: none; cursor: pointer;">
-              🚀 Kirim Tes Komentar
-            </button>
-            <button type="button" class="btn btn-sm" onclick="submitAdminBotGiftTest(5)" style="background: rgba(245, 158, 11, 0.25); border: 1px solid #f59e0b; color: #fbbf24; font-weight: 800; padding: 7px 10px; border-radius: 6px; cursor: pointer;">
-              🎁 Tes Gift 5 Koin
-            </button>
-            <button type="button" class="btn btn-sm" onclick="submitAdminBotGiftTest(30)" style="background: rgba(168, 85, 247, 0.25); border: 1px solid #a855f7; color: #d8b4fe; font-weight: 800; padding: 7px 10px; border-radius: 6px; cursor: pointer;">
-              💎 Tes Gift 30 Koin
-            </button>
-          </div>
-        </div>
-
-        <!-- Cara Menjalankan Bot di PC -->
-        <div style="background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; font-size: 0.76rem; color: var(--text-muted); line-height: 1.45;">
-          <div style="font-weight: 800; color: var(--c-white); margin-bottom: 4px;">⚡ Cara Menjalankan Bot Penghubung Live:</div>
-          <div>Cukup double-click file <b>start_bot.bat</b> di folder Naruto KotH saat kamu mulai live streaming di TikTok!</div>
-          <div style="margin-top: 4px; font-family: monospace; background: rgba(0,0,0,0.5); padding: 4px 8px; border-radius: 4px; color: #4ade80;">
-            python bot/tiktok_live_bot.py
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Modal Footer -->
-      <div style="margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 10px; text-align: right;">
-        <button type="button" class="btn btn-sm btn-secondary" onclick="closeTikTokBotModal()" style="padding: 6px 16px; font-weight: 800;">
-          Tutup
-        </button>
-      </div>
-
-    </div>
-  </div>
-
   <!-- MODAL MENU AKSI PEMAIN (TITIK TIGA) -->
   <div id="modal-player-actions" class="modal-overlay" onclick="handlePlayerActionBackdrop(event)">
     <div class="modal-box"
@@ -3512,7 +3364,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           1. Pilih Karakter
         </div>
         <div id="edit-char-step-tab-2" class="admin-step-item" style="flex: 1; text-align: center; font-size: 0.8rem; font-weight: 800; padding: 5px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1); cursor: pointer;" onclick="editCharNextStep()">
-          2. Pilih Jurus Ulti
+          2. Konfirmasi
         </div>
       </div>
 
@@ -3538,7 +3390,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           </div>
 
           <!-- Search Input Karakter atau Ulti -->
-          <input type="text" id="edit-char-search" class="form-control" placeholder="🔍 Cari nama karakter atau ulti (misal: Sasuke, kilat, malam...)" autocomplete="off" oninput="renderEditCharGrid()">
+          <input type="text" id="edit-char-search" class="form-control" placeholder="🔍 Cari nama karakter..." autocomplete="off" oninput="renderEditCharGrid()">
 
           <!-- Alphabet Filter Bar -->
           <div class="alphabet-filter-bar" id="edit-char-alpha-bar" style="display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px;">
@@ -3551,29 +3403,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           </div>
         </div>
 
-        <!-- STEP 2: PILIH ULTI -->
+        <!-- STEP 2: KONFIRMASI -->
         <div id="edit-char-step-2" style="display: none; flex-direction: column; gap: 12px;">
-          <!-- Multi-slot ulti container -->
-          <div id="edit-char-slots-ulti-container">
-            <!-- Rendered dynamically per slot -->
-          </div>
-
-          <!-- Multi ulti box (fallback) -->
-          <div id="edit-char-multi-ulti-box" style="display: none;">
-            <div style="font-size: 0.82rem; font-weight: 800; color: var(--text-light); margin-bottom: 8px;">
-              ⚡ Karakter ini memiliki lebih dari 1 jurus Ulti. Pilih salah satu:
-            </div>
-            <div class="ulti-options-grid" id="edit-char-ulti-options">
-              <!-- Ulti card items -->
-            </div>
-          </div>
-
-          <!-- Single ulti box (fallback) -->
-          <div id="edit-char-single-ulti-box" style="display: none; background: rgba(0,0,0,0.3); border: 1.5px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 12px; text-align: center;">
-            <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Jurus Ultimate Terkunci:</div>
-            <div id="edit-char-single-ulti-name" style="font-size: 1rem; font-weight: 900; color: var(--accent-gold);"></div>
-          </div>
-
           <!-- Summary Box -->
           <div style="background: rgba(0,0,0,0.25); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
             <div style="font-size: 0.8rem; font-weight: 800; color: var(--accent-gold); margin-bottom: 8px;">📋 Ringkasan Karakter yang Dipilih:</div>
@@ -3581,7 +3412,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               <div><span style="color:var(--text-muted)">Pemain:</span> <b id="edit-char-sum-player-name" style="color:#fff;">-</b></div>
               <div><span style="color:var(--text-muted)">Mode:</span> <b id="edit-char-sum-mode" style="color:#38bdf8;">1v1</b></div>
               <div><span style="color:var(--text-muted)">Karakter:</span> <b id="edit-char-sum-char-name" style="color:var(--accent-gold);">-</b></div>
-              <div><span style="color:var(--text-muted)">Jurus Ulti:</span> <b id="edit-char-sum-ulti-name" style="color:#fde047;">-</b></div>
             </div>
           </div>
         </div>
@@ -3598,7 +3428,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             Batal
           </button>
           <button type="button" id="btn-edit-char-next" class="btn btn-primary" onclick="editCharNextStep()" style="padding: 8px 18px; font-weight: 800;">
-            Lanjut Pilih Ulti ➔
+            Lanjut Konfirmasi ➔
           </button>
           <button type="button" id="btn-edit-char-save" class="btn btn-success" onclick="saveEditedPlayerChar()" style="display: none; padding: 8px 18px; font-weight: 800;">
             💾 Simpan Karakter
@@ -3642,15 +3472,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               onfocus="openCharPicker(this, 1, 'modal')" oninput="handleCharInput(this, 1, 'modal')">
             <div id="picker-popup-modal-1" class="char-picker-popup" style="display:none;"></div>
           </div>
-          <div id="modal-group-ulti-1"
-            style="display:flex; align-items:center; gap:6px; background:rgba(0,0,0,0.25); padding:4px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.08); margin-top:2px;">
-            <span style="font-size:0.75rem; font-weight:700; color:var(--accent-gold); white-space:nowrap;">⚡
-              Ulti:</span>
-            <select id="modal-select-ulti-1" class="form-control" style="font-size:0.78rem; padding:3px 6px; flex:1;"
-              onchange="updateModalTeamCharValue()" disabled>
-              <option value="">(Pilih karakter dulu)</option>
-            </select>
-          </div>
         </div>
 
         <!-- Slot 2 Modal -->
@@ -3660,14 +3481,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             <input type="text" id="modal-char-input-2" class="form-control" placeholder="Ketik atau klik Karakter 2..."
               autocomplete="off" onfocus="openCharPicker(this, 2, 'modal')" oninput="handleCharInput(this, 2, 'modal')">
             <div id="picker-popup-modal-2" class="char-picker-popup" style="display:none;"></div>
-          </div>
-          <div id="modal-group-ulti-2"
-            style="display:flex; align-items:center; gap:6px; background:rgba(0,0,0,0.25); padding:4px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.08); margin-top:2px;">
-            <span style="font-size:0.75rem; font-weight:700; color:#60a5fa; white-space:nowrap;">⚡ Ulti:</span>
-            <select id="modal-select-ulti-2" class="form-control" style="font-size:0.78rem; padding:3px 6px; flex:1;"
-              onchange="updateModalTeamCharValue()" disabled>
-              <option value="">(Pilih karakter dulu)</option>
-            </select>
           </div>
         </div>
 
@@ -3679,19 +3492,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               autocomplete="off" onfocus="openCharPicker(this, 3, 'modal')" oninput="handleCharInput(this, 3, 'modal')">
             <div id="picker-popup-modal-3" class="char-picker-popup" style="display:none;"></div>
           </div>
-          <div id="modal-group-ulti-3"
-            style="display:flex; align-items:center; gap:6px; background:rgba(0,0,0,0.25); padding:4px 8px; border-radius:4px; border:1px solid rgba(255,255,255,0.08); margin-top:2px;">
-            <span style="font-size:0.75rem; font-weight:700; color:#c084fc; white-space:nowrap;">⚡ Ulti:</span>
-            <select id="modal-select-ulti-3" class="form-control" style="font-size:0.78rem; padding:3px 6px; flex:1;"
-              onchange="updateModalTeamCharValue()" disabled>
-              <option value="">(Pilih karakter dulu)</option>
-            </select>
-          </div>
         </div>
 
         <!-- Preview Modal & Hidden Input -->
         <input type="hidden" id="modal-char-input" value="">
-        <input type="hidden" id="modal-char-ulti" value="">
         <div id="modal-preview-team-char"
           style="display: none; padding: 4px 8px; border-radius: 4px; background: rgba(0,0,0,0.25); border: 1px dashed var(--border-color); font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
           Format Tim: <b id="modal-preview-team-char-text" style="color: var(--text-light);">-</b>
@@ -3880,6 +3684,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     const NARUTO_NORM_MAP = {};
     NARUTO_CHARACTERS.forEach(c => {
       NARUTO_NORM_MAP[normCharName(c.name)] = c;
+      if (c.short1v1) NARUTO_NORM_MAP[normCharName(c.short1v1)] = c;
     });
 
     function findNarutoChar(name) {
@@ -3907,7 +3712,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     // Hanzou (86), All Kiba (21, 120, 148), All Lee (19, 118, 146), Shisui (26),
     // All Sai (8, 145), Hashirama Edo Tensei (30), Minato Edo (34), Ino Kecil (116),
     // Kakashi Kilat/DMS (9), Sasuke Kirin (51), Guy Malam (12), Kabuto Enam Jalan/Petapa (53), Mitsuki (134)
-    const VIP_EXCLUSIVE_CHAR_IDS = [8, 9, 12, 19, 21, 26, 30, 34, 51, 53, 86, 116, 118, 120, 134, 145, 146, 148];
+    const VIP_EXCLUSIVE_CHAR_IDS = [8, 9, 12, 19, 21, 26, 30, 34, 48, 51, 53, 72, 82, 83, 86, 116, 118, 120, 133, 134, 145, 146, 148, 152, 155];
 
     function isCharBanned(c) {
       if (!c) return false;
@@ -3949,6 +3754,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       alert(`🔒 KHUSUS VIP / SROBOT!\n\nKarakter "${charName}" khusus untuk peserta VIP & SROBOT dan tidak bisa dipilih pada jalur Free Request.\n\nSilakan mendaftar melalui jalur "DAFTAR VIP" atau "DAFTAR SROBOT" untuk memainkan karakter ini!`);
     }
 
+    function showDuplicateTeamAlert(charName, slotNumber, existingCharName) {
+      alert(`👥 KARAKTER DUPLIKAT!\n\n"${charName}" sudah dipilih pada Slot ${slotNumber}${existingCharName ? ` (${existingCharName})` : ''}.\n\nPilih karakter yang berbeda untuk setiap slot tim.`);
+    }
+
     function getCharShort1v1(charName) {
       if (!charName) return '-';
       const c = String(charName).trim();
@@ -3977,19 +3786,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const alpha = c.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
       return (alpha.length >= 3 ? alpha.slice(0, 3) : alpha) || 'CHR';
-    }
-
-    function getPlayerDefaultUlti(charName) {
-      if (!charName) return '';
-      const parts = String(charName).split('/').map(s => s.trim()).filter(Boolean);
-      const ultis = [];
-      for (const p of parts) {
-        const found = findNarutoChar(p);
-        if (found && found.ultis && found.ultis.length > 0) {
-          ultis.push(found.ultis[0]);
-        }
-      }
-      return ultis.join(' / ');
     }
 
     function formatChar(char) {
@@ -4290,10 +4086,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       popup.style.display = 'flex';
       renderCharPickerPopup(popup, slot, context, inputEl.value.trim(), activePickerSlideFilter);
 
-      const exact = findNarutoChar(inputEl.value.trim());
-      if (exact) {
-        updateUltiSelectForChar(slot, context, exact.name);
-      }
       if (context === 'add') {
         updateTeamCharValue();
       } else {
@@ -4332,12 +4124,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             normCharName(c.name).includes(normCharName(q)) ||
             c.short1v1.toLowerCase().includes(q) ||
             c.shortTeam.toLowerCase().includes(q);
-          const matchedUlti = Array.isArray(c.ultis) ? c.ultis.find(u => u.toLowerCase().includes(q) || normCharName(u).includes(normCharName(q))) : null;
-          c._matchedUlti = matchedUlti || null;
-          return matchName || Boolean(matchedUlti);
+          return matchName;
         });
-      } else {
-        filtered.forEach(c => c._matchedUlti = null);
       }
 
       let sortSwitcherHtml = `
@@ -4396,14 +4184,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           }
         }
 
-        const ultiBadge = c.ultis.length > 1
-          ? `<span class="badge-multi-ulti">⚡ ${c.ultis.length} Ulti</span>`
-          : `<span class="badge-single-ulti">1 Ulti (Kunci)</span>`;
-
-        const matchedUltiTag = c._matchedUlti
-          ? `<span style="font-size:0.68rem; font-weight:800; color:#facc15; background:rgba(234,179,8,0.2); border:1px solid rgba(234,179,8,0.4); padding:1px 5px; border-radius:3px;">⚡ Cocok: ${escapeHtml(c._matchedUlti)}</span>`
-          : '';
-
         const bannedTag = (typeof isCharBanned === 'function' && isCharBanned(c))
           ? `<span style="font-size:0.68rem; font-weight:800; color:#ef4444; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.4); padding:1px 5px; border-radius:3px;">🚫 BANNED</span>`
           : '';
@@ -4413,16 +4193,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           : '';
 
         const safeName = escapeHtml(c.name).replace(/'/g, "\'");
-        const safeUlti = c._matchedUlti ? escapeHtml(c._matchedUlti).replace(/'/g, "\'") : '';
         itemsHtml += `
-          <div class="char-picker-item" onmousedown="selectCharFromPicker(${slot}, '${context}', '${safeName}', '${safeUlti}')">
-            <div class="char-item-title">${escapeHtml(c.name)}</div>
+          <div class="char-picker-item" onmousedown="selectCharFromPicker(${slot}, '${context}', '${safeName}')">
+            <div class="char-item-title">${escapeHtml(getCharShort1v1(c.name))}</div>
             <div class="char-item-tags">
               <span class="badge-slide">S${c.slide}</span>
               ${bannedTag}
               ${vipTag}
-              ${ultiBadge}
-              ${matchedUltiTag}
             </div>
           </div>
         `;
@@ -4432,49 +4209,19 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       popup.innerHTML = headerHtml + itemsHtml;
     }
 
-    function selectCharFromPicker(slot, context, charName, preselectedUlti = '') {
+    function selectCharFromPicker(slot, context, charName) {
       const inputId = context === 'add' ? `input-char-${slot}` : `modal-char-input-${slot}`;
       const inputEl = document.getElementById(inputId);
       if (inputEl) {
         inputEl.value = charName;
       }
 
-      updateUltiSelectForChar(slot, context, charName, preselectedUlti);
       closeAllCharPickers();
 
       if (context === 'add') {
         updateTeamCharValue();
       } else {
         updateModalTeamCharValue();
-      }
-    }
-
-    function updateUltiSelectForChar(slot, context, charName, preselectedUlti = '') {
-      const selectId = context === 'add' ? `select-ulti-${slot}` : `modal-select-ulti-${slot}`;
-      const selectEl = document.getElementById(selectId);
-      if (!selectEl) return;
-
-      const charObj = findNarutoChar(charName);
-      if (!charObj || !charObj.ultis || charObj.ultis.length === 0) {
-        selectEl.innerHTML = '<option value="">(Pilih karakter dulu)</option>';
-        selectEl.value = '';
-        selectEl.disabled = true;
-        return;
-      }
-
-      if (charObj.ultis.length === 1) {
-        const u = charObj.ultis[0];
-        selectEl.innerHTML = `<option value="${escapeHtml(u)}">${escapeHtml(u)} (Terkunci)</option>`;
-        selectEl.value = u;
-        selectEl.disabled = true;
-      } else {
-        selectEl.innerHTML = charObj.ultis.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
-        if (preselectedUlti && charObj.ultis.includes(preselectedUlti)) {
-          selectEl.value = preselectedUlti;
-        } else {
-          selectEl.value = charObj.ultis[0];
-        }
-        selectEl.disabled = false;
       }
     }
 
@@ -4495,32 +4242,20 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const c2 = document.getElementById('input-char-2') ? document.getElementById('input-char-2').value.trim() : '';
       const c3 = document.getElementById('input-char-3') ? document.getElementById('input-char-3').value.trim() : '';
 
-      const u1 = document.getElementById('select-ulti-1') ? document.getElementById('select-ulti-1').value.trim() : '';
-      const u2 = document.getElementById('select-ulti-2') ? document.getElementById('select-ulti-2').value.trim() : '';
-      const u3 = document.getElementById('select-ulti-3') ? document.getElementById('select-ulti-3').value.trim() : '';
-
       let combinedChar = '';
-      let combinedUlti = '';
 
       if (currentTeamCharMode === '1v1' || currentTeamCharMode === 'solo') {
         combinedChar = c1;
-        combinedUlti = u1;
       } else if (currentTeamCharMode === 'duo') {
         const arrC = [c1, c2].filter(Boolean);
-        const arrU = [u1, u2].filter(Boolean);
         combinedChar = arrC.join(' / ');
-        combinedUlti = arrU.join(' / ');
       } else if (currentTeamCharMode === 'tim' || currentTeamCharMode === 'trio') {
         const arrC = [c1, c2, c3].filter(Boolean);
-        const arrU = [u1, u2, u3].filter(Boolean);
         combinedChar = arrC.join(' / ');
-        combinedUlti = arrU.join(' / ');
       }
 
       const hiddenChar = document.getElementById('input-char');
       if (hiddenChar) hiddenChar.value = combinedChar;
-      const hiddenUlti = document.getElementById('input-ulti');
-      if (hiddenUlti) hiddenUlti.value = combinedUlti;
 
       const previewBox = document.getElementById('preview-team-char');
       const previewText = document.getElementById('preview-team-char-text');
@@ -4586,32 +4321,20 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const c2 = document.getElementById('modal-char-input-2') ? document.getElementById('modal-char-input-2').value.trim() : '';
       const c3 = document.getElementById('modal-char-input-3') ? document.getElementById('modal-char-input-3').value.trim() : '';
 
-      const u1 = document.getElementById('modal-select-ulti-1') ? document.getElementById('modal-select-ulti-1').value.trim() : '';
-      const u2 = document.getElementById('modal-select-ulti-2') ? document.getElementById('modal-select-ulti-2').value.trim() : '';
-      const u3 = document.getElementById('modal-select-ulti-3') ? document.getElementById('modal-select-ulti-3').value.trim() : '';
-
       let combinedChar = '';
-      let combinedUlti = '';
 
       if (modalTeamMode === '1v1' || modalTeamMode === 'solo') {
         combinedChar = c1;
-        combinedUlti = u1;
       } else if (modalTeamMode === 'duo') {
         const arrC = [c1, c2].filter(Boolean);
-        const arrU = [u1, u2].filter(Boolean);
         combinedChar = arrC.join(' / ');
-        combinedUlti = arrU.join(' / ');
       } else if (modalTeamMode === 'tim' || modalTeamMode === 'trio') {
         const arrC = [c1, c2, c3].filter(Boolean);
-        const arrU = [u1, u2, u3].filter(Boolean);
         combinedChar = arrC.join(' / ');
-        combinedUlti = arrU.join(' / ');
       }
 
       const hiddenChar = document.getElementById('modal-char-input');
       if (hiddenChar) hiddenChar.value = combinedChar;
-      const hiddenUlti = document.getElementById('modal-char-ulti');
-      if (hiddenUlti) hiddenUlti.value = combinedUlti;
 
       const previewBox = document.getElementById('modal-preview-team-char');
       const previewText = document.getElementById('modal-preview-team-char-text');
@@ -4846,6 +4569,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     const kothSyncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('koth_broadcast_' + STREAM_KEY) : null;
     if (kothSyncChannel) {
       kothSyncChannel.onmessage = (event) => {
+        if (window.location.protocol.startsWith('http')) return;
         if (event.data && event.data.state) {
           if (event.data.clientId === LOCAL_CLIENT_ID) return;
           state = event.data.state;
@@ -5082,6 +4806,41 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     // Load Data & Server Sync (MySQL + MQTT)
     let pendingSaves = 0;
     let lastLocalSaveAt = 0;
+    let mysqlStateFetchInFlight = false;
+    let stateSaveQueue = Promise.resolve();
+
+    function fetchStateFromMySql() {
+      if (!window.location.protocol.startsWith('http') || mysqlStateFetchInFlight) return;
+
+      mysqlStateFetchInFlight = true;
+      const fetchStartedAt = Date.now();
+      fetch(getStateApiUrl(), { cache: 'no-store' })
+        .then(res => {
+          if (!res.ok) throw new Error(`State API returned HTTP ${res.status}`);
+          return res.json();
+        })
+        .then(data => {
+          if (!data || typeof data !== 'object') return;
+          if (pendingSaves > 0 || fetchStartedAt < lastLocalSaveAt) return;
+
+          const incomingVersion = Number(data._version);
+          const currentVersion = Number(state && state._version);
+          if (Number.isFinite(incomingVersion) && Number.isFinite(currentVersion) && incomingVersion < currentVersion) return;
+
+          sanitizeState(data);
+          const cleanDataStr = JSON.stringify(data);
+          if (cleanDataStr !== JSON.stringify(state)) {
+            state = data;
+            lastSavedStateJson = cleanDataStr;
+            try { localStorage.setItem('koth_naruto_state', cleanDataStr); } catch (e) { }
+            renderAll();
+          }
+        })
+        .catch(err => console.warn('MySQL state fetch error:', err))
+        .finally(() => {
+          mysqlStateFetchInFlight = false;
+        });
+    }
 
     function getAppBaseUrl() {
       if (typeof APP_BASE_URL === 'string' && APP_BASE_URL.startsWith('/')) {
@@ -5124,23 +4883,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       renderAll();
       setupSync();
 
-      // Initial GET dari MySQL API (sinkronisasi live dari database)
-      if (isHttp) {
-        const fetchStartedAt = Date.now();
-        fetch(getStateApiUrl(), { cache: 'no-store' })
-          .then(res => res.ok ? res.json() : null)
-          .then(serverState => {
-            if (serverState && typeof serverState === 'object') {
-              if (pendingSaves > 0 || fetchStartedAt < lastLocalSaveAt) return;
-              sanitizeState(serverState);
-              state = serverState;
-              lastSavedStateJson = JSON.stringify(state);
-              try { localStorage.setItem('koth_naruto_state', lastSavedStateJson); } catch (e) { }
-              renderAll();
-            }
-          })
-          .catch(() => { });
-      }
+      fetchStateFromMySql();
     }
 
     function toggleTierStatus(tierKey) {
@@ -5190,7 +4933,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       // Cloud MQTT Sync (Real-time across Internet / TikTok Live Studio)
       if (cloudMqttClient && cloudMqttClient.connected) {
         try {
-          cloudMqttClient.publish(MQTT_TOPIC, syncJson, { retain: true, qos: 0 });
+          cloudMqttClient.publish(MQTT_TOPIC, syncJson, { retain: false, qos: 0 });
         } catch (e) {
           console.warn('MQTT publish error', e);
         }
@@ -5199,11 +4942,20 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       // Simpan ke MySQL melalui PHP API (XAMPP lokal & hosting)
       if (window.location.protocol.startsWith('http')) {
         pendingSaves++;
-        fetch(getStateApiUrl(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: syncJson
-        })
+        const savedAt = state._ts;
+        stateSaveQueue = stateSaveQueue
+          .then(async () => {
+            const response = await fetch(getStateApiUrl(), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: syncJson
+            });
+            if (!response.ok) throw new Error(`State API returned HTTP ${response.status}`);
+            const responseData = await response.json();
+            if (Number.isFinite(Number(responseData.version)) && state._ts === savedAt) {
+              state._version = Number(responseData.version);
+            }
+          })
           .catch(err => console.warn('MySQL API sync error:', err))
           .finally(() => {
             pendingSaves = Math.max(0, pendingSaves - 1);
@@ -5334,13 +5086,19 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               badge.innerHTML = 'Cloud Sync: <b>Aktif</b>';
               badge.style.color = '#22c55e';
             }
+            // Bersihkan retained message lama dari cloud broker agar tidak menimpa data lokal
+            try {
+              cloudMqttClient.publish(MQTT_TOPIC, '', { retain: true, qos: 0 });
+            } catch (e) { }
             cloudMqttClient.subscribe(MQTT_TOPIC, { qos: 0 });
           });
 
           cloudMqttClient.on('message', (topic, payload) => {
+            // Pada environment HTTP / MySQL lokal, database adalah single source of truth absolut!
+            // Jangan biarkan paket MQTT menimpa data database MySQL.
+            if (window.location.protocol.startsWith('http')) return;
             try {
               const remoteData = JSON.parse(payload.toString());
-              // ABAIKAN PESAN DARI DIRI SENDIRI: Mencegah echo loop & glitch re-render terus menerus!
               if (remoteData && remoteData._clientId === LOCAL_CLIENT_ID) {
                 return;
               }
@@ -5367,32 +5125,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      // 2. Fallback polling MySQL API (menggantikan SSE Python agar kompatibel dengan PHP/InfinityFree)
+      // 2. Realtime Polling MySQL API (Single Source of Truth Absolut)
       if (window.location.protocol.startsWith('http')) {
-        setInterval(() => {
-          if (document.visibilityState !== 'visible' || pendingSaves > 0) return;
-          const fetchStartedAt = Date.now();
-          fetch(getStateApiUrl(), { cache: 'no-store' })
-            .then(res => res.ok ? res.json() : null)
-            .then(data => {
-              if (!data || typeof data !== 'object') return;
-              if (pendingSaves > 0 || fetchStartedAt < lastLocalSaveAt) return;
-              if (data._clientId === LOCAL_CLIENT_ID) return;
-              if (data._ts && state._ts && data._ts < state._ts) return;
-              sanitizeState(data);
-              const cleanDataStr = JSON.stringify(data);
-              if (cleanDataStr !== JSON.stringify(state) && cleanDataStr !== lastSavedStateJson) {
-                state = data;
-                lastSavedStateJson = cleanDataStr;
-                localStorage.setItem('koth_naruto_state', cleanDataStr);
-                renderAll();
-              }
-            })
-            .catch(() => { });
-        }, 4000);
+        setInterval(fetchStateFromMySql, 1500);
       }
 
       window.addEventListener('storage', (e) => {
+        if (window.location.protocol.startsWith('http')) return;
         if (e.key === 'koth_naruto_state' && e.newValue) {
           try {
             state = JSON.parse(e.newValue);
@@ -5418,138 +5157,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     // ==========================================
-    // TIKTOK LIVE AUTO-QUEUE BOT MODAL & CONTROLS
-    // ==========================================
-    function openTikTokBotModal() {
-      const modal = document.getElementById('modal-tiktok-bot');
-      if (modal) modal.style.display = 'flex';
-      renderTikTokBotStatus();
-    }
-
-    function closeTikTokBotModal() {
-      const modal = document.getElementById('modal-tiktok-bot');
-      if (modal) modal.style.display = 'none';
-    }
-
-    function renderTikTokBotStatus() {
-      if (!state.botConfig) {
-        state.botConfig = { enabled: true, host: 'herzg1209', autoVipGift: true };
-      }
-      const isEnabled = state.botConfig.enabled !== false;
-      const pill = document.getElementById('admin-bot-status-pill');
-      const label = document.getElementById('bot-toggle-label');
-      const btn = document.getElementById('btn-toggle-bot');
-
-      if (pill) {
-        pill.innerText = isEnabled ? 'ON' : 'OFF';
-        pill.style.background = isEnabled ? 'rgba(34, 197, 94, 0.25)' : 'rgba(239, 68, 68, 0.25)';
-        pill.style.color = isEnabled ? '#86efac' : '#fca5a5';
-        pill.style.borderColor = isEnabled ? '#22c55e' : '#ef4444';
-      }
-      if (label) {
-        label.innerText = isEnabled ? 'Status: AKTIF' : 'Status: NONAKTIF';
-        label.style.color = isEnabled ? '#86efac' : '#fca5a5';
-      }
-      if (btn) {
-        btn.innerText = isEnabled ? 'Jeda Bot' : 'Aktifkan Bot';
-        btn.style.background = isEnabled ? 'rgba(239, 68, 68, 0.2)' : 'rgba(34, 197, 94, 0.2)';
-        btn.style.borderColor = isEnabled ? '#ef4444' : '#22c55e';
-        btn.style.color = isEnabled ? '#fca5a5' : '#86efac';
-      }
-    }
-
-    function toggleBotStatus() {
-      if (!state.botConfig) {
-        state.botConfig = { enabled: true, host: 'herzg1209', autoVipGift: true };
-      }
-      state.botConfig.enabled = !(state.botConfig.enabled !== false);
-      saveState();
-      renderTikTokBotStatus();
-      alert(`Bot TikTok Live sekarang berstatus: ${state.botConfig.enabled ? 'AKTIF (Menerima antrean otomatis)' : 'NONAKTIF (Dijeda)'}`);
-    }
-
-    async function submitAdminBotTest() {
-      const nameInput = document.getElementById('admin-bot-test-name');
-      const commentInput = document.getElementById('admin-bot-test-comment');
-      const nameVal = (nameInput ? nameInput.value : '').trim() || 'Viewer TikTok';
-      const commentVal = (commentInput ? commentInput.value : '').trim();
-
-      if (!commentVal) {
-        alert('Komentar tes tidak boleh kosong! Contoh: !req Minato');
-        return;
-      }
-
-      const url = `${getAppBaseUrl()}api/live-request.php?room=${encodeURIComponent(streamKey)}`;
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            event: 'comment',
-            user: {
-              nickname: nameVal,
-              uniqueId: 'tester_user',
-              userId: '123456'
-            },
-            comment: commentVal
-          })
-        });
-
-        const data = await res.json();
-        if (data.status === 'ok') {
-          if (data.action === 'pending_approval') {
-            alert(`⏳ MENUNGGU PERSETUJUAN ADMIN / GIFT!\n\nPemain "${data.player.name}" masuk ke daftar persetujuan ${data.player.type} (#${data.player.pendingPos})!\nKarakter: ${data.player.char}\nSilakan setujui di panel admin atau tunggu viewer kirim gift.`);
-          } else {
-            alert(`✅ BERHASIL MASUK ANTREAN!\n\nPemain "${data.player.name}" berhasil masuk ke antrean #${data.player.queuePos}!\nKarakter: ${data.player.char}\nTier: ${data.player.type}`);
-          }
-          loadState();
-        } else if (data.status === 'rejected') {
-          alert(`❌ DITOLAK!\n\nAlasan: ${data.reason}`);
-        } else if (data.status === 'ignored') {
-          alert(`⚠️ DIABAIKAN!\n\nAlasan: ${data.reason}`);
-        } else {
-          alert(`Respon Server: ${JSON.stringify(data)}`);
-        }
-      } catch (e) {
-        alert(`Gagal mengirim tes komentar: ${e.message}`);
-      }
-    }
-
-    async function submitAdminBotGiftTest(coins = 5) {
-      const nameInput = document.getElementById('admin-bot-test-name');
-      const nameVal = (nameInput ? nameInput.value : '').trim() || 'Viewer TikTok';
-      const url = `${getAppBaseUrl()}api/live-request.php?room=${encodeURIComponent(streamKey)}`;
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            event: 'gift',
-            user: {
-              nickname: nameVal,
-              uniqueId: 'tester_user',
-              userId: '123456'
-            },
-            gift: {
-              name: coins >= 30 ? 'Paus / Singa' : 'Mawar x5',
-              diamondCount: coins,
-              repeatCount: 1
-            }
-          })
-        });
-
-        const data = await res.json();
-        if (data.status === 'ok') {
-          alert(`🎁 TES GIFT BERHASIL!\n\n${data.message}`);
-          loadState();
-        } else {
-          alert(`Respon Server: ${JSON.stringify(data)}`);
-        }
-      } catch (e) {
-        alert(`Gagal mengirim tes gift: ${e.message}`);
-      }
-    }
-
     // Switch View Tab
     function switchTab(tabName) {
       const adminV = document.getElementById('admin-view');
@@ -5589,26 +5196,45 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     // Helper Interleave Aturan Mutlak: Maksimal 3x VIP naik arena -> 1x FREE -> 3x VIP dst
     function interleaveVipFree(vipList, freeList, currentVipStreak = 0) {
+      if (!Array.isArray(vipList) || vipList.length === 0) return [...(freeList || [])];
+      if (!Array.isArray(freeList) || freeList.length === 0) return [...vipList];
+
       const result = [];
       let vIdx = 0;
       let fIdx = 0;
 
-      // Jatah VIP ronde pertama sebelum giliran 1x FREE (maksimal 3x VIP berturut-turut)
-      const firstBlockVipCount = Math.max(0, 3 - (currentVipStreak || 0));
-      if (firstBlockVipCount > 0) {
-        for (let i = 0; i < firstBlockVipCount && vIdx < vipList.length; i++) {
-          result.push(vipList[vIdx++]);
-        }
+      // Aturan Revisi: Semua VIP yang sudah mendaftar SEBELUM Free pertama HARUS tetap di depan Free tersebut!
+      // (Pemain Free yang baru mendaftar tidak boleh menyalip pemain VIP yang sudah lama mengantre)
+      const firstFree = freeList[0];
+      const firstFreeTime = (firstFree && typeof firstFree.registeredAt === 'number') ? firstFree.registeredAt : Infinity;
+
+      // 1. Masukkan semua VIP yang mendaftar sebelum Free pertama
+      while (vIdx < vipList.length && (vipList[vIdx].registeredAt || 0) <= firstFreeTime) {
+        result.push(vipList[vIdx++]);
       }
 
+      // 2. Jika VIP yang mendaftar sebelum Free pertama kurang dari jatah ronde 3x VIP,
+      // maka VIP baru (yang daftar setelah Free) boleh melengkapi kuota awal ronde pertama
+      const initialVipCount = result.length;
+      const remainingInitialQuota = Math.max(0, 3 - (currentVipStreak || 0) - initialVipCount);
+      for (let i = 0; i < remainingInitialQuota && vIdx < vipList.length; i++) {
+        result.push(vipList[vIdx++]);
+      }
+
+      // 3. Masukkan Free pertama
+      if (fIdx < freeList.length) {
+        result.push(freeList[fIdx++]);
+      }
+
+      // 4. Lanjutkan giliran standar: 3x VIP -> 1x FREE -> 3x VIP dst
       while (vIdx < vipList.length || fIdx < freeList.length) {
-        // Giliran 1x FREE
-        if (fIdx < freeList.length) {
-          result.push(freeList[fIdx++]);
-        }
         // Giliran 3x VIP
         for (let i = 0; i < 3 && vIdx < vipList.length; i++) {
           result.push(vipList[vIdx++]);
+        }
+        // Giliran 1x FREE
+        if (fIdx < freeList.length) {
+          result.push(freeList[fIdx++]);
         }
       }
 
@@ -5634,6 +5260,25 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const interleaved = interleaveVipFree(vipPlayers, freePlayers, state.vipConsecutiveCount || 0);
       state.queue = [...fastPlayers, ...interleaved];
+    }
+
+    function getQueueMode(player) {
+      const mode = String(player && player.ticketMode || '1v1').toUpperCase();
+      if (mode === 'DUO') return 'DUO';
+      if (mode === 'TIM' || mode === 'TRIO') return 'TIM';
+      return '1v1';
+    }
+
+    function getActiveModeQueueMode() {
+      const mode = String(state.masterMode || '1v1').toUpperCase();
+      if (mode === 'DUO') return 'DUO';
+      if (mode === 'TIM' || mode === 'TRIO') return 'TIM';
+      return '1v1';
+    }
+
+    function getActiveModeQueue() {
+      const mode = getActiveModeQueueMode();
+      return (Array.isArray(state.queue) ? state.queue : []).filter(player => getQueueMode(player) === mode);
     }
 
     function sortSaved() {
@@ -5792,7 +5437,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     // Filter & Tab Tiket Match (1v1 vs TIM)
-    let currentQueueTicketFilter = 'ALL';
     let currentSavedModeTab = '1v1';
     let convertingPlayer = null;
 
@@ -5824,11 +5468,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           }
         }
       }
-    }
-
-    function filterQueueList(filter) {
-      currentQueueTicketFilter = filter;
-      renderQueue();
     }
 
     function switchSavedModeTab(tab) {
@@ -6036,14 +5675,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     let adminRegStep = 1;
     let adminRegTicketMode = '1v1'; // '1v1' | 'DUO' | 'TIM'
     let adminRegSlots = [
-      { char: null, ulti: '' },
-      { char: null, ulti: '' },
-      { char: null, ulti: '' }
+      { char: null },
+      { char: null },
+      { char: null }
     ];
     let adminRegActiveSlot = 0; // 0, 1, 2
     let adminRegTimCount = 3; // 2 or 3 in TIM mode
     let adminRegSelectedChar = null; // backward compatibility
-    let adminRegSelectedUlti = '';
     let adminRegMatchCount = 1;
     let adminRegAlphaFilter = 'ALL';
 
@@ -6054,14 +5692,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       adminRegTier = tier.toUpperCase();
       adminRegStep = 1;
       adminRegSlots = [
-        { char: null, ulti: '' },
-        { char: null, ulti: '' },
-        { char: null, ulti: '' }
+        { char: null },
+        { char: null },
+        { char: null }
       ];
       adminRegActiveSlot = 0;
       adminRegTimCount = 3;
       adminRegSelectedChar = null;
-      adminRegSelectedUlti = '';
       adminRegMatchCount = 1;
       adminRegAlphaFilter = 'ALL';
       adminRegTicketMode = (state.masterMode === 'DUO' || state.masterMode === 'TIM') ? state.masterMode : '1v1';
@@ -6073,6 +5710,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (warn) { warn.style.display = 'none'; warn.innerText = ''; }
       const charSearch = document.getElementById('admin-reg-char-search');
       if (charSearch) charSearch.value = '';
+      const noteInput = document.getElementById('admin-reg-note-input');
+      if (noteInput) noteInput.value = '';
       const charBadge = document.getElementById('admin-reg-char-badge');
       if (charBadge) charBadge.innerText = 'Belum dipilih';
 
@@ -6179,7 +5818,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function toggleAdminRegTimSlot3() {
       if (adminRegTimCount === 3) {
         adminRegTimCount = 2;
-        adminRegSlots[2] = { char: null, ulti: '' };
+        adminRegSlots[2] = { char: null };
         if (adminRegActiveSlot === 2) adminRegActiveSlot = 1;
       } else {
         adminRegTimCount = 3;
@@ -6256,23 +5895,22 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         ? [
             { num: 1, label: 'Nama & Tier' },
             { num: 2, label: 'Karakter' },
-            { num: 3, label: 'Ulti & Konfirmasi' }
+            { num: 3, label: 'Konfirmasi' }
           ]
         : [
             { num: 1, label: 'Nama & Tier' },
             { num: 2, label: 'Karakter' },
-            { num: 3, label: 'Ulti' },
             { num: 4, label: 'Jumlah Match' },
-            { num: 5, label: 'Info Pembayaran' }
+            { num: 5, label: 'Konfirmasi' }
           ];
 
-      container.innerHTML = steps.map(s => {
+      container.innerHTML = steps.map((s, idx) => {
         let cls = 'admin-reg-step-item';
         if (s.num === adminRegStep) cls += ' active';
         else if (s.num < adminRegStep) cls += ' done';
         return `
           <div class="${cls}">
-            <span class="admin-reg-step-num">${s.num < adminRegStep ? '✓' : s.num}</span>
+            <span class="admin-reg-step-num">${s.num < adminRegStep ? '✓' : idx + 1}</span>
             <span>${s.label}</span>
           </div>
         `;
@@ -6281,6 +5919,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     function goToAdminRegStep(step) {
       const isFree = (adminRegTier === 'FREE');
+      if (!isFree && step === 3) step = 4;
       const maxSteps = isFree ? 3 : 5;
       if (step < 1) step = 1;
       if (step > maxSteps) step = maxSteps;
@@ -6302,7 +5941,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       if (btnPrev) btnPrev.style.display = (step > 1) ? 'inline-block' : 'none';
 
-      const isFinalStep = (step === maxSteps);
+      const isFinalStep = isFree ? step === 3 : step === 5;
       if (isFinalStep) {
         if (btnNext) btnNext.style.display = 'none';
         if (btnQueue) btnQueue.style.display = 'inline-block';
@@ -6311,9 +5950,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (btnNext) {
           btnNext.style.display = 'inline-block';
           if (step === 1) btnNext.innerText = 'Lanjut ke Karakter ➔';
-          else if (step === 2) btnNext.innerText = 'Lanjut ke Ulti ➔';
-          else if (step === 3) btnNext.innerText = 'Lanjut ke Jumlah Match ➔';
-          else if (step === 4) btnNext.innerText = 'Lanjut ke Pembayaran ➔';
+          else if (step === 2) btnNext.innerText = isFree ? 'Lanjut ke Konfirmasi ➔' : 'Lanjut ke Jumlah Match ➔';
+          else if (step === 4) btnNext.innerText = 'Lanjut ke Konfirmasi ➔';
         }
         if (btnQueue) btnQueue.style.display = 'none';
         if (btnSaved) btnSaved.style.display = 'none';
@@ -6322,7 +5960,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (step === 2) {
         renderAdminRegSlotTabs();
         renderAdminRegCharGrid();
-      } else if (step === 3) {
+      } else if (step === 3 && isFree) {
         setupAdminRegStep3();
       } else if (step === 4) {
         updateAdminRegPrice();
@@ -6340,32 +5978,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
         goToAdminRegStep(2);
       } else if (adminRegStep === 2) {
-        if (adminRegTicketMode === '1v1') {
-          if (!adminRegSlots[0].char) {
-            alert('Karakter belum dipilih! Silakan klik salah satu karakter di daftar roster.');
-            return;
-          }
-        } else if (adminRegTicketMode === 'DUO') {
-          if (!adminRegSlots[0].char || !adminRegSlots[1].char) {
-            alert('Mode DUO membutuhkan 2 karakter (Slot 1: Leader & Slot 2: Support)!');
-            return;
-          }
-        } else if (adminRegTicketMode === 'TIM') {
-          if (!adminRegSlots[0].char || !adminRegSlots[1].char) {
-            alert('Mode TIM membutuhkan minimal 2 karakter (Slot 1: Leader & Slot 2: Support 1)!');
-            return;
-          }
-        }
-        goToAdminRegStep(3);
-      } else if (adminRegStep === 3) {
-        goToAdminRegStep(4);
+        goToAdminRegStep(adminRegTier === 'FREE' ? 3 : 4);
       } else if (adminRegStep === 4) {
         goToAdminRegStep(5);
       }
     }
 
     function prevAdminRegStep() {
-      goToAdminRegStep(adminRegStep - 1);
+      if (adminRegStep === 4) goToAdminRegStep(2);
+      else goToAdminRegStep(adminRegStep - 1);
     }
 
     function renderAdminRegAlphaBar() {
@@ -6402,16 +6023,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           const matchName = c.name.toLowerCase().includes(q) || (typeof normCharName === 'function' && normCharName(c.name).includes(normCharName(q)));
           const matchShort = c.short1v1 && c.short1v1.toLowerCase().includes(q);
           const matchTeam = c.shortTeam && c.shortTeam.toLowerCase().includes(q);
-          const matchedUlti = Array.isArray(c.ultis) ? c.ultis.find(u => u.toLowerCase().includes(q) || (typeof normCharName === 'function' && normCharName(u).includes(normCharName(q)))) : null;
-          c._matchedUlti = matchedUlti || null;
-          return matchName || matchShort || matchTeam || Boolean(matchedUlti);
+          return matchName || matchShort || matchTeam;
         });
       } else {
-        list.forEach(c => c._matchedUlti = null);
       }
 
       if (list.length === 0) {
-        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Tidak ada karakter atau jurus ulti yang cocok dengan "${escapeHtml(q)}".</div>`;
+        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Tidak ada karakter yang cocok dengan "${escapeHtml(q)}".</div>`;
         return;
       }
 
@@ -6429,19 +6047,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const isSel = curSlotChar && curSlotChar.id === c.id;
         const isTeamOrDuo = (adminRegTicketMode === 'DUO' || adminRegTicketMode === 'TIM');
         const dupSlotIdx = isTeamOrDuo ? adminRegSlots.findIndex((s, idx) => idx !== adminRegActiveSlot && s.char && isSameBaseCharacter(s.char, c)) : -1;
-        const ultiCount = (c.ultis && c.ultis.length > 0) ? c.ultis.length : 1;
-        const safeUltiArg = c._matchedUlti ? escapeHtml(c._matchedUlti).replace(/'/g, "\\'") : '';
-        const matchTagHtml = c._matchedUlti ? `
-          <div style="font-size:0.68rem; font-weight:800; color:#facc15; background:rgba(234, 179, 8, 0.15); border:1px solid rgba(234, 179, 8, 0.35); padding:2px 6px; border-radius:4px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Ulti Cocok: ${escapeHtml(c._matchedUlti)}">
-            ⚡ ${escapeHtml(c._matchedUlti)}
-          </div>
-        ` : '';
-
         const banned = typeof isCharBanned === 'function' && isCharBanned(c);
         const isVipEx = !banned && (typeof isCharVipExclusive === 'function' && isCharVipExclusive(c));
 
         let cardClass = 'admin-char-card';
-        let clickAttr = `onclick="selectAdminRegChar(${c.id}, '${safeUltiArg}')"`;
+        let clickAttr = `onclick="selectAdminRegChar(${c.id})"`;
         let statusBadgeHtml = '';
 
         if (banned) {
@@ -6473,10 +6083,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
         return `
           <div class="${cardClass}" ${clickAttr}>
-            <div style="font-size:0.80rem; font-weight:800; color:#f8fafc; line-height:1.25; word-break:break-word;">${escapeHtml(c.name)}</div>
-            ${matchTagHtml}
+            <div style="font-size:0.80rem; font-weight:800; color:#f8fafc; line-height:1.25; word-break:break-word;">${escapeHtml(getCharShort1v1(c.name))}</div>
             <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.65rem; color:#94a3b8; margin-top:4px;">
-              <span class="char-ulti-badge">⚡ ${ultiCount} Ulti</span>
               ${metaRight}
             </div>
           </div>
@@ -6484,7 +6092,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }).join('');
     }
 
-    function selectAdminRegChar(id, preselectedUlti = '') {
+    function selectAdminRegChar(id) {
       const c = NARUTO_CHARACTERS.find(x => x.id === id);
       if (!c) return;
       if (typeof isCharBanned === 'function' && isCharBanned(c)) {
@@ -6506,17 +6114,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      let chosenUlti = preselectedUlti;
-      if (!chosenUlti && c.ultis && c.ultis.length > 0) {
-        chosenUlti = c.ultis[0];
-      }
-
       adminRegSlots[adminRegActiveSlot] = {
-        char: c,
-        ulti: chosenUlti || '-'
+        char: c
       };
       adminRegSelectedChar = adminRegSlots[0].char;
-      adminRegSelectedUlti = adminRegSlots[0].ulti;
 
       const total = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
 
@@ -6532,105 +6133,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function setupAdminRegStep3() {
-      const container = document.getElementById('admin-reg-slots-ulti-container');
-      const multiBox = document.getElementById('admin-reg-multi-ulti-box');
-      const singleBox = document.getElementById('admin-reg-single-ulti-box');
       const freeSumBox = document.getElementById('admin-reg-free-summary-box');
-
-      if (multiBox) multiBox.style.display = 'none';
-      if (singleBox) singleBox.style.display = 'none';
-
+      if (freeSumBox) freeSumBox.style.display = 'block';
       const totalSlots = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
-      const activeSlots = [];
-      for (let i = 0; i < totalSlots; i++) {
-        if (adminRegSlots[i] && adminRegSlots[i].char) {
-          activeSlots.push({ idx: i, slot: adminRegSlots[i] });
-        }
-      }
-
-      if (activeSlots.length === 0) return;
-
-      if (container) {
-        container.innerHTML = activeSlots.map(({ idx, slot }) => {
-          const c = slot.char;
-          const ultis = c.ultis || [];
-          const slotLabel = (adminRegTicketMode === '1v1')
-            ? 'Karakter Utama'
-            : (idx === 0 ? 'Slot 1: Leader' : (idx === 1 ? (adminRegTicketMode === 'DUO' ? 'Slot 2: Support' : 'Slot 2: Support 1') : 'Slot 3: Support 2'));
-
-          let ultiSelectionHtml = '';
-          if (ultis.length > 1) {
-            if (!slot.ulti || !ultis.includes(slot.ulti)) {
-              slot.ulti = ultis[0];
-            }
-            ultiSelectionHtml = `
-              <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px;">Pilih Jurus Ulti:</div>
-              <div class="ulti-options-grid">
-                ${ultis.map(u => {
-                  const isSel = (slot.ulti === u);
-                  return `
-                    <div class="admin-ulti-card ${isSel ? 'selected' : ''}" style="padding: 8px 12px;" onclick="selectAdminRegSlotUlti(${idx}, '${escapeHtml(u).replace(/'/g, "\\'")}')">
-                      <div style="font-size: 0.84rem; font-weight: 800; color: #fff;">⚡ ${escapeHtml(u)}</div>
-                      <div style="font-size: 0.72rem; font-weight: 800; color: ${isSel ? '#facc15' : '#94a3b8'};">
-                        ${isSel ? '✅ Dipilih' : 'Pilih'}
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `;
-          } else {
-            slot.ulti = ultis[0] || '-';
-            ultiSelectionHtml = `
-              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between;">
-                <span style="font-size: 0.74rem; color: var(--text-muted);">Ultimate Terkunci:</span>
-                <span style="font-size: 0.85rem; font-weight: 800; color: var(--accent-gold);">⚡ ${escapeHtml(slot.ulti)}</span>
-              </div>
-            `;
-          }
-
-          return `
-            <div class="slot-ulti-card">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 0.75rem; font-weight: 900; color: var(--accent-gold); text-transform: uppercase;">${slotLabel}</span>
-                <span style="font-size: 0.88rem; font-weight: 900; color: #fff;">${escapeHtml(c.name)}</span>
-              </div>
-              ${ultiSelectionHtml}
-            </div>
-          `;
-        }).join('');
-      }
-
-      const allNames = activeSlots.map(a => a.slot.char.name).join(' / ');
-      const allUltis = activeSlots.map(a => a.slot.ulti).join(' / ');
-
-      if (adminRegTier === 'FREE') {
-        if (freeSumBox) freeSumBox.style.display = 'block';
-        const nameVal = (document.getElementById('admin-reg-name-input').value || '').trim();
-        const sumName = document.getElementById('admin-sum-free-name');
-        const sumTicket = document.getElementById('admin-sum-free-ticket');
-        const sumChar = document.getElementById('admin-sum-free-char');
-        const sumUlti = document.getElementById('admin-sum-free-ulti');
-        if (sumName) sumName.innerText = nameVal;
-        if (sumTicket) sumTicket.innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-        if (sumChar) sumChar.innerText = allNames;
-        if (sumUlti) sumUlti.innerText = allUltis;
-      } else {
-        if (freeSumBox) freeSumBox.style.display = 'none';
-      }
-    }
-
-    function selectAdminRegSlotUlti(slotIdx, ultiName) {
-      if (adminRegSlots[slotIdx]) {
-        adminRegSlots[slotIdx].ulti = ultiName;
-        setupAdminRegStep3();
-      }
-    }
-
-    function selectAdminRegUlti(ultiName) {
-      adminRegSelectedUlti = ultiName;
-      if (adminRegSlots[0]) adminRegSlots[0].ulti = ultiName;
-      setupAdminRegStep3();
+      const activeSlots = adminRegSlots.slice(0, totalSlots).filter(slot => slot && slot.char);
+      const note = (document.getElementById('admin-reg-note-input').value || '').trim();
+      document.getElementById('admin-sum-free-name').innerText = (document.getElementById('admin-reg-name-input').value || '').trim();
+      document.getElementById('admin-sum-free-ticket').innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
+      document.getElementById('admin-sum-free-char').innerText = activeSlots.map(slot => getCharShort1v1(slot.char.name)).join(' / ') || '-';
+      document.getElementById('admin-sum-free-note').innerText = note || '-';
     }
 
     function setAdminRegMatchCount(cnt) {
@@ -6675,15 +6186,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const calcRp = document.getElementById('admin-calc-rp');
       if (calcCoins) calcCoins.innerText = `${pr.totalCoins} Koin`;
       if (calcRp) calcRp.innerText = `Rp ${pr.totalRpFormatted}`;
-
-      const finalCoins = document.getElementById('admin-final-coins');
-      const finalRp = document.getElementById('admin-final-rp');
-      if (finalCoins) finalCoins.innerText = `${pr.totalCoins} Koin`;
-      if (finalRp) finalRp.innerText = `Rp ${pr.totalRpFormatted}`;
     }
 
     function setupAdminRegStep5() {
-      updateAdminRegPrice();
       const totalSlots = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
       const activeSlots = [];
       for (let i = 0; i < totalSlots; i++) {
@@ -6691,8 +6196,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           activeSlots.push(adminRegSlots[i]);
         }
       }
-      const allNames = activeSlots.map(s => s.char.name).join(' / ');
-      const allUltis = activeSlots.map(s => s.ulti).join(' / ');
+      const allNames = activeSlots.map(s => getCharShort1v1(s.char.name)).join(' / ');
+      const note = (document.getElementById('admin-reg-note-input').value || '').trim();
 
       const nameVal = (document.getElementById('admin-reg-name-input').value || '').trim();
       document.getElementById('admin-sum-paid-name').innerText = nameVal;
@@ -6701,7 +6206,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       document.getElementById('admin-sum-paid-ticket').innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
       document.getElementById('admin-sum-paid-match').innerText = `${adminRegMatchCount} Match`;
       document.getElementById('admin-sum-paid-char').innerText = allNames || '-';
-      document.getElementById('admin-sum-paid-ulti').innerText = allUltis || '-';
+      document.getElementById('admin-sum-paid-note').innerText = note || '-';
     }
 
     function renderAdminRegUserDropdown() {
@@ -6758,26 +6263,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      if (adminRegTicketMode === '1v1') {
-        if (!adminRegSlots[0].char) {
-          alert('Karakter Slot 1 belum dipilih!');
-          goToAdminRegStep(2);
-          return;
-        }
-      } else if (adminRegTicketMode === 'DUO') {
-        if (!adminRegSlots[0].char || !adminRegSlots[1].char) {
-          alert('Mode DUO membutuhkan 2 karakter (Slot 1 & Slot 2)!');
-          goToAdminRegStep(2);
-          return;
-        }
-      } else if (adminRegTicketMode === 'TIM') {
-        if (!adminRegSlots[0].char || !adminRegSlots[1].char) {
-          alert('Mode TIM membutuhkan minimal 2 karakter (Slot 1 & Slot 2)!');
-          goToAdminRegStep(2);
-          return;
-        }
-      }
-
       const totalSlots = (adminRegTicketMode === '1v1') ? 1 : (adminRegTicketMode === 'DUO' ? 2 : adminRegTimCount);
       const activeSlots = [];
       for (let i = 0; i < totalSlots; i++) {
@@ -6818,8 +6303,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (!proceed) return;
       }
 
-      const fullChar = activeSlots.map(s => s.char.name).join(' / ');
-      const fullUlti = activeSlots.map(s => s.ulti || getPlayerDefaultUlti(s.char.name)).join(' / ');
+      const fullChar = activeSlots.map(s => getCharShort1v1(s.char.name)).join(' / ') || '-';
+      const note = (document.getElementById('admin-reg-note-input').value || '').trim();
       const matchesLeft = (adminRegTier === 'FREE') ? 1 : adminRegMatchCount;
       const targetLabel = (target === 'saved') ? 'LIST TABUNGAN' : 'MATCH QUEUE';
 
@@ -6827,7 +6312,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         id: Date.now().toString(),
         name,
         char: fullChar,
-        ulti: fullUlti,
+        note,
         matchesLeft,
         ws: 0,
         type: adminRegTier,
@@ -7019,23 +6504,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (index === -1) return;
 
       const playerCandidate = state.queue[index];
+      if (getQueueMode(playerCandidate) !== getActiveModeQueueMode()) {
+        alert(`Pemain ini bukan antrean mode ${state.masterMode || '1v1'}.`);
+        return;
+      }
       const pTier = getTierLabel(playerCandidate.type);
 
       // Validasi Kesesuaian Tiket dengan Mode Arena Aktif
       const curMode = state.masterMode || '1v1';
-      const pTicket = (playerCandidate.ticketMode === 'TIM' || playerCandidate.ticketMode === 'DUO') ? 'TIM' : '1v1';
-      if (curMode === '1v1' && pTicket !== '1v1') {
-        if (!confirm(`⚠️ PERINGATAN TIKET:\nPemain [ ${playerCandidate.name} ] memiliki Tiket DUO & TIM, sedangkan Arena saat ini Mode 1v1.\n\nTetap naikkan ke arena?`)) {
-          return;
-        }
-      } else if (curMode !== '1v1' && pTicket === '1v1') {
-        if (!confirm(`⚠️ PERINGATAN TIKET:\nPemain [ ${playerCandidate.name} ] memiliki Tiket 1v1, sedangkan Arena saat ini Mode ${curMode}.\n\nTetap naikkan ke arena?`)) {
-          return;
-        }
-      }
 
       // Validasi Aturan Mutlak: Maksimal 3x VIP berturut-turut, lalu 1x FREE
-      const hasFreeInQueue = state.queue.some(p => getTierLabel(p.type) === 'FREE');
+      const hasFreeInQueue = getActiveModeQueue().some(p => getTierLabel(p.type) === 'FREE');
       if (pTier === 'VIP' && (state.vipConsecutiveCount || 0) >= 3 && hasFreeInQueue) {
         if (!confirm(`⚠️ ATURAN MUTLAK:\nSudah 3x pemain VIP naik ke arena berturut-turut!\nGiliran saat ini seharusnya adalah pemain FREE (1x).\n\nTetap paksa naikkan [ ${playerCandidate.name} ] (VIP)?`)) {
           return;
@@ -7052,9 +6531,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       player.ws = (player.ws !== undefined && player.ws !== null) ? player.ws : 0;
 
       // Update Aturan Mutlak Hitungan Naik Arena:
-      const hasFreeInQueue = state.queue.some(p => getTierLabel(p.type) === 'FREE');
+      const hasFreeAfterPromotion = getActiveModeQueue().some(p => getTierLabel(p.type) === 'FREE');
       if (pTier === 'VIP') {
-        if (hasFreeInQueue) {
+        if (hasFreeAfterPromotion) {
           state.vipConsecutiveCount = Math.min(3, (state.vipConsecutiveCount || 0) + 1);
         } else {
           state.vipConsecutiveCount = 0; // Jika tidak ada FREE di antrean, reset ke 0 agar saat FREE baru daftar, dia tetap dapat jatah setelah 3x VIP (nomor 4)
@@ -7074,12 +6553,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function quickAssignSlot(slot) {
-      if (state.queue.length === 0) {
-        alert("Match queue kosong! Belum ada pemain lain yang mengantre.");
+      const activeQueue = getActiveModeQueue();
+      if (activeQueue.length === 0) {
+        alert(`Match queue mode ${state.masterMode || '1v1'} kosong!`);
         return;
       }
       sortQueue();
-      assignToArena(state.queue[0].id, slot);
+      const firstPlayer = getActiveModeQueue()[0];
+      if (firstPlayer) assignToArena(firstPlayer.id, slot);
     }
 
     function quickAssignP2() {
@@ -7203,8 +6684,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     // Fill Arena Slot otomatis: Hanya isi jika arena KOSONG TOTAL di awal sesi live
     function checkAutoFillArena() {
       let changed = false;
-      if (!state.p1 && !state.p2 && state.queue.length > 0) {
-        state.p1 = state.queue.shift();
+      const firstPlayer = getActiveModeQueue()[0];
+      if (!state.p1 && !state.p2 && firstPlayer) {
+        const playerIndex = state.queue.findIndex(player => String(player.id) === String(firstPlayer.id));
+        state.p1 = state.queue.splice(playerIndex, 1)[0];
         state.p1.matchesLeft = Math.max(0, state.p1.matchesLeft - 1);
         changed = true;
       }
@@ -7288,9 +6771,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function clearQueue() {
-      if (confirm("Kosongkan semua daftar match queue aktif?")) {
-        state.queue = [];
-        state.vipConsecutiveCount = 0;
+      const activeMode = getActiveModeQueueMode();
+      const activeQueue = getActiveModeQueue();
+      if (activeQueue.length === 0) return;
+      if (confirm(`Kosongkan antrean mode ${activeMode}? Antrean mode lain tidak akan berubah.`)) {
+        const activeIds = new Set(activeQueue.map(player => String(player.id)));
+        state.queue = state.queue.filter(player => !activeIds.has(String(player.id)));
+        if (!getActiveModeQueue().some(player => ['VIP', 'FREE'].includes(getTierLabel(player.type)))) {
+          state.vipConsecutiveCount = 0;
+        }
         saveState();
       }
     }
@@ -7390,17 +6879,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       editingTarget = target;
       let name = "";
       let curChar = "";
-      let curUlti = "";
 
-      if (target === 'p1' && state.p1) { name = state.p1.name; curChar = state.p1.char; curUlti = state.p1.ulti || ''; }
-      else if (target === 'p2' && state.p2) { name = state.p2.name; curChar = state.p2.char; curUlti = state.p2.ulti || ''; }
-      else if (typeof target === 'object') { name = target.name; curChar = target.char; curUlti = target.ulti || ''; }
+      if (target === 'p1' && state.p1) { name = state.p1.name; curChar = state.p1.char; }
+      else if (target === 'p2' && state.p2) { name = state.p2.name; curChar = state.p2.char; }
+      else if (typeof target === 'object') { name = target.name; curChar = target.char; }
 
       document.getElementById('modal-target-label').innerText = `Ubah Karakter [ ${name} ]:`;
 
       let cleanChar = (curChar === 'Belum Pilih / TBA' || curChar === 'TBA' || curChar === '-') ? '' : curChar;
       const parts = cleanChar ? cleanChar.split('/').map(s => s.trim()).filter(Boolean) : [];
-      const partsUlti = curUlti ? curUlti.split('/').map(s => s.trim()).filter(Boolean) : [];
 
       let detectedMode = (state.masterMode || '1v1').toLowerCase();
       if (detectedMode === 'solo') detectedMode = '1v1';
@@ -7412,9 +6899,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       for (let i = 1; i <= 3; i++) {
         const inp = document.getElementById(`modal-char-input-${i}`);
         const ch = parts[i - 1] || '';
-        const ul = partsUlti[i - 1] || '';
         if (inp) inp.value = ch;
-        updateUltiSelectForChar(i, 'modal', ch, ul);
       }
 
       setModalTeamMode(detectedMode);
@@ -7424,9 +6909,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function saveModalChar() {
       updateModalTeamCharValue();
       const rawVal = document.getElementById('modal-char-input').value.trim();
-      const val = rawVal || 'Belum Pilih / TBA';
-      const rawUlti = document.getElementById('modal-char-ulti') ? document.getElementById('modal-char-ulti').value.trim() : '';
-      const ultiVal = rawUlti || getPlayerDefaultUlti(val);
+      const val = rawVal ? rawVal.split('/').map(getCharShort1v1).join(' / ') : 'Belum Pilih / TBA';
 
       if (!confirm(`Simpan karakter "${val}"?`)) return;
 
@@ -7444,17 +6927,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       let updatedPlayer = null;
       if (editingTarget === 'p1' && state.p1) {
         state.p1.char = val;
-        state.p1.ulti = ultiVal;
+        delete state.p1.ulti;
         updatedPlayer = state.p1;
       }
       else if (editingTarget === 'p2' && state.p2) {
         state.p2.char = val;
-        state.p2.ulti = ultiVal;
+        delete state.p2.ulti;
         updatedPlayer = state.p2;
       }
       else if (typeof editingTarget === 'object') {
         editingTarget.char = val;
-        editingTarget.ulti = ultiVal;
+        delete editingTarget.ulti;
         updatedPlayer = editingTarget;
       }
 
@@ -7524,7 +7007,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       renderQueue();
       renderSaved();
       renderPendingApprovals();
-      renderTikTokBotStatus();
       renderOverlay();
       updateModeButtons();
       renderCharacterDatalist();
@@ -7678,18 +7160,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         document.getElementById('p1-name').innerText = state.p1.name;
         document.getElementById('p1-char').innerText = formatChar(state.p1.char);
         document.getElementById('p1-ws').innerText = state.p1.ws;
-        const p1Ulti = state.p1.ulti || getPlayerDefaultUlti(state.p1.char);
-        const p1UltiRow = document.getElementById('p1-ulti-row');
-        const p1UltiEl = document.getElementById('p1-ulti');
-        if (p1UltiRow && p1UltiEl) {
-          if (p1Ulti && p1Ulti !== '-' && p1Ulti !== 'TBA') {
-            p1UltiEl.innerText = p1Ulti;
-            p1UltiRow.style.display = 'block';
-          } else {
-            p1UltiRow.style.display = 'none';
-          }
-        }
-
         // WS 5 bonus notification
         let p1TicketText = String(state.p1.matchesLeft);
         if (state.p1.bonusAnimUntil && Date.now() < state.p1.bonusAnimUntil) {
@@ -7722,8 +7192,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
         document.getElementById('p1-name').innerText = "Slot P1 Kosong";
         document.getElementById('p1-char').innerText = "-";
-        const p1UltiRow = document.getElementById('p1-ulti-row');
-        if (p1UltiRow) p1UltiRow.style.display = 'none';
         document.getElementById('p1-ws').innerText = "0";
         document.getElementById('p1-matches').innerText = "0";
         const p1BonusBadge = document.getElementById('p1-bonus-badge');
@@ -7735,9 +7203,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             p1EmptyText.innerHTML = `<b>Slot P1 Kosong</b>. Pilih pemain dari match queue di bawah.`;
           }
           if (p1QuickBtn) {
-            if (state.queue.length > 0) {
+            const firstQueuePlayer = getActiveModeQueue()[0];
+            if (firstQueuePlayer) {
               p1QuickBtn.style.display = 'block';
-              p1QuickBtn.innerHTML = `⬆ #1 (${escapeHtml(state.queue[0].name)}) ke P1`;
+              p1QuickBtn.innerHTML = `⬆ #1 (${escapeHtml(firstQueuePlayer.name)}) ke P1`;
             } else {
               p1QuickBtn.style.display = 'none';
             }
@@ -7765,18 +7234,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         document.getElementById('p2-name').innerText = state.p2.name;
         document.getElementById('p2-char').innerText = formatChar(state.p2.char);
         document.getElementById('p2-ws').innerText = state.p2.ws;
-        const p2Ulti = state.p2.ulti || getPlayerDefaultUlti(state.p2.char);
-        const p2UltiRow = document.getElementById('p2-ulti-row');
-        const p2UltiEl = document.getElementById('p2-ulti');
-        if (p2UltiRow && p2UltiEl) {
-          if (p2Ulti && p2Ulti !== '-' && p2Ulti !== 'TBA') {
-            p2UltiEl.innerText = p2Ulti;
-            p2UltiRow.style.display = 'block';
-          } else {
-            p2UltiRow.style.display = 'none';
-          }
-        }
-
         // WS 5 bonus notification
         let p2TicketText = String(state.p2.matchesLeft);
         if (state.p2.bonusAnimUntil && Date.now() < state.p2.bonusAnimUntil) {
@@ -7809,8 +7266,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
         document.getElementById('p2-name').innerText = "Slot P2 Kosong";
         document.getElementById('p2-char').innerText = "-";
-        const p2UltiRow = document.getElementById('p2-ulti-row');
-        if (p2UltiRow) p2UltiRow.style.display = 'none';
         document.getElementById('p2-ws').innerText = "0";
         document.getElementById('p2-matches').innerText = "0";
         const p2BonusBadge = document.getElementById('p2-bonus-badge');
@@ -7822,9 +7277,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             p2EmptyText.innerHTML = `<b>Slot P2 Kosong</b> (Admin yang memilih).`;
           }
           if (p2QuickBtn) {
-            if (state.queue.length > 0) {
+            const firstQueuePlayer = getActiveModeQueue()[0];
+            if (firstQueuePlayer) {
               p2QuickBtn.style.display = 'block';
-              p2QuickBtn.innerHTML = `⬆ #1 (${escapeHtml(state.queue[0].name)}) ke P2`;
+              p2QuickBtn.innerHTML = `⬆ #1 (${escapeHtml(firstQueuePlayer.name)}) ke P2`;
             } else {
               p2QuickBtn.style.display = 'none';
             }
@@ -7869,8 +7325,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const foundIdx = tierGroup.findIndex(p => String(p.id) === String(playerId));
       rankInTier = (foundIdx >= 0) ? foundIdx + 1 : 1;
 
-      const ultiText = player.ulti || getPlayerDefaultUlti(player.char) || '-';
-
       // 1. Render Card Preview Pemain
       const cardContainer = document.getElementById('action-modal-player-card');
       if (cardContainer) {
@@ -7891,7 +7345,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             </div>
             <div style="display:flex; flex-direction:column; gap:3px; font-size:0.83rem; color:#cbd5e1; background:rgba(0,0,0,0.25); padding:8px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
               <div>🥋 <b>Karakter:</b> <span style="color:#fff; font-weight:700;">${escapeHtml(formatChar(player.char))}</span></div>
-              <div>⚡ <b>Jurus Ulti:</b> <span style="color:#facc15; font-weight:700;">${escapeHtml(ultiText)}</span></div>
+              ${player.note ? `<div>📝 <b>Catatan:</b> <span style="color:#fff; font-weight:700;">${escapeHtml(player.note)}</span></div>` : ''}
               <div>🎟️ <b>Sisa Match:</b> <span style="color:#38bdf8; font-weight:800;">${player.matchesLeft} Match</span></div>
             </div>
           </div>
@@ -7945,7 +7399,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             <div style="display:flex; flex-direction:column; gap:6px;">
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
                 <button type="button" class="btn btn-sm btn-blue" style="padding:8px; font-weight:800; font-size:0.82rem;" onclick="handleActionEditChar('${player.id}', '${listType}')">
-                  🥋 Ganti Karakter & Ulti
+                  🥋 Ganti Karakter
                 </button>
                 <button type="button" class="btn btn-sm" style="background:#334155; color:#fff; padding:8px; font-weight:800; font-size:0.82rem;" onclick="handleActionEditPlayerName('${player.id}', '${listType}')">
                   ✏️ Edit Nama Pemain
@@ -8107,15 +7561,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     let editCharStep = 1;
     let editCharMode = '1v1'; // '1v1', 'DUO', 'TIM'
     let editCharSlots = [
-      { char: null, ulti: '' },
-      { char: null, ulti: '' },
-      { char: null, ulti: '' }
+      { char: null },
+      { char: null },
+      { char: null }
     ];
     let editCharActiveSlot = 0; // 0, 1, 2
     let editCharTimCount = 3; // 2 or 3 in TIM mode
     let editCharAlphaFilter = 'ALL';
     let editCharSelectedChar = null; // backward compatibility
-    let editCharSelectedUlti = '';
 
     function openEditPlayerCharModal(playerId, listType = 'queue') {
       let player = null;
@@ -8157,7 +7610,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         ? String(player.char)
         : '';
       const partsChar = cleanChar ? cleanChar.split('/').map(s => s.trim()).filter(Boolean) : [];
-      const partsUlti = player.ulti ? String(player.ulti).split('/').map(s => s.trim()).filter(Boolean) : [];
 
       // Detect Mode
       let detectedMode = '1v1';
@@ -8176,26 +7628,22 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       editCharTimCount = (detectedMode === 'TIM' && partsChar.length === 2) ? 2 : 3;
 
       editCharSlots = [
-        { char: null, ulti: '' },
-        { char: null, ulti: '' },
-        { char: null, ulti: '' }
+        { char: null },
+        { char: null },
+        { char: null }
       ];
 
       partsChar.forEach((cName, idx) => {
         if (idx < 3) {
           const found = findNarutoChar(cName);
           if (found) {
-            editCharSlots[idx] = {
-              char: found,
-              ulti: partsUlti[idx] || (found.ultis && found.ultis[0]) || '-'
-            };
+            editCharSlots[idx] = { char: found };
           }
         }
       });
 
       editCharActiveSlot = 0;
       editCharSelectedChar = editCharSlots[0].char;
-      editCharSelectedUlti = editCharSlots[0].ulti;
 
       setEditCharMode(editCharMode);
       renderEditCharAlphaBar();
@@ -8208,11 +7656,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (modal) modal.classList.remove('active');
       editCharTargetPlayer = null;
       editCharSelectedChar = null;
-      editCharSelectedUlti = '';
       editCharSlots = [
-        { char: null, ulti: '' },
-        { char: null, ulti: '' },
-        { char: null, ulti: '' }
+        { char: null },
+        { char: null },
+        { char: null }
       ];
     }
 
@@ -8255,7 +7702,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function toggleEditTimSlot3() {
       if (editCharTimCount === 3) {
         editCharTimCount = 2;
-        editCharSlots[2] = { char: null, ulti: '' };
+        editCharSlots[2] = { char: null };
         if (editCharActiveSlot === 2) editCharActiveSlot = 1;
       } else {
         editCharTimCount = 3;
@@ -8351,7 +7798,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (btnPrev) btnPrev.style.display = 'none';
         if (btnNext) {
           btnNext.style.display = 'inline-block';
-          btnNext.innerText = 'Lanjut Pilih Ulti ➔';
+          btnNext.innerText = 'Lanjut Konfirmasi ➔';
         }
         if (btnSave) btnSave.style.display = 'none';
 
@@ -8433,16 +7880,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           const matchName = c.name.toLowerCase().includes(q) || (typeof normCharName === 'function' && normCharName(c.name).includes(normCharName(q)));
           const matchShort = c.short1v1 && c.short1v1.toLowerCase().includes(q);
           const matchTeam = c.shortTeam && c.shortTeam.toLowerCase().includes(q);
-          const matchedUlti = Array.isArray(c.ultis) ? c.ultis.find(u => u.toLowerCase().includes(q) || (typeof normCharName === 'function' && normCharName(u).includes(normCharName(q)))) : null;
-          c._matchedUlti = matchedUlti || null;
-          return matchName || matchShort || matchTeam || Boolean(matchedUlti);
+          return matchName || matchShort || matchTeam;
         });
-      } else {
-        list.forEach(c => c._matchedUlti = null);
       }
 
       if (list.length === 0) {
-        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Tidak ada karakter atau jurus ulti yang cocok dengan "${escapeHtml(q)}".</div>`;
+        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Tidak ada karakter yang cocok dengan "${escapeHtml(q)}".</div>`;
         return;
       }
 
@@ -8461,19 +7904,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const isSel = curSlotChar && curSlotChar.id === c.id;
         const isTeamOrDuo = (editCharMode === 'DUO' || editCharMode === 'TIM');
         const dupSlotIdx = isTeamOrDuo ? editCharSlots.findIndex((s, idx) => idx !== editCharActiveSlot && s.char && isSameBaseCharacter(s.char, c)) : -1;
-        const ultiCount = (c.ultis && c.ultis.length > 0) ? c.ultis.length : 1;
-        const safeUltiArg = c._matchedUlti ? escapeHtml(c._matchedUlti).replace(/'/g, "\\'") : '';
-        const matchTagHtml = c._matchedUlti ? `
-          <div style="font-size:0.68rem; font-weight:800; color:#facc15; background:rgba(234, 179, 8, 0.15); border:1px solid rgba(234, 179, 8, 0.35); padding:2px 6px; border-radius:4px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Ulti Cocok: ${escapeHtml(c._matchedUlti)}">
-            ⚡ ${escapeHtml(c._matchedUlti)}
-          </div>
-        ` : '';
-
         const banned = typeof isCharBanned === 'function' && isCharBanned(c);
         const isVipEx = !banned && (typeof isCharVipExclusive === 'function' && isCharVipExclusive(c));
 
         let cardClass = 'admin-char-card';
-        let clickAttr = `onclick="selectEditChar(${c.id}, '${safeUltiArg}')"`;
+        let clickAttr = `onclick="selectEditChar(${c.id})"`;
         let statusBadgeHtml = '';
 
         if (banned) {
@@ -8505,10 +7940,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
         return `
           <div class="${cardClass}" ${clickAttr}>
-            <div style="font-size:0.80rem; font-weight:800; color:#f8fafc; line-height:1.25; word-break:break-word;">${escapeHtml(c.name)}</div>
-            ${matchTagHtml}
+            <div style="font-size:0.80rem; font-weight:800; color:#f8fafc; line-height:1.25; word-break:break-word;">${escapeHtml(getCharShort1v1(c.name))}</div>
             <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.65rem; color:#94a3b8; margin-top:4px;">
-              <span class="char-ulti-badge">⚡ ${ultiCount} Ulti</span>
               ${metaRight}
             </div>
           </div>
@@ -8516,7 +7949,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }).join('');
     }
 
-    function selectEditChar(id, preselectedUlti = '') {
+    function selectEditChar(id) {
       const c = NARUTO_CHARACTERS.find(x => x.id === id);
       if (!c) return;
       if (typeof isCharBanned === 'function' && isCharBanned(c)) {
@@ -8539,17 +7972,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      let chosenUlti = preselectedUlti;
-      if (!chosenUlti && c.ultis && c.ultis.length > 0) {
-        chosenUlti = c.ultis[0];
-      }
-
       editCharSlots[editCharActiveSlot] = {
-        char: c,
-        ulti: chosenUlti || '-'
+        char: c
       };
       editCharSelectedChar = editCharSlots[0].char;
-      editCharSelectedUlti = editCharSlots[0].ulti;
 
       const total = (editCharMode === '1v1') ? 1 : (editCharMode === 'DUO' ? 2 : editCharTimCount);
 
@@ -8565,100 +7991,22 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function setupEditCharStep2() {
-      const container = document.getElementById('edit-char-slots-ulti-container');
-      const multiBox = document.getElementById('edit-char-multi-ulti-box');
-      const singleBox = document.getElementById('edit-char-single-ulti-box');
-
-      if (multiBox) multiBox.style.display = 'none';
-      if (singleBox) singleBox.style.display = 'none';
-
       const totalSlots = (editCharMode === '1v1') ? 1 : (editCharMode === 'DUO' ? 2 : editCharTimCount);
       const activeSlots = [];
       for (let i = 0; i < totalSlots; i++) {
         if (editCharSlots[i] && editCharSlots[i].char) {
-          activeSlots.push({ idx: i, slot: editCharSlots[i] });
+          activeSlots.push(editCharSlots[i]);
         }
       }
-
-      if (activeSlots.length === 0) return;
-
-      if (container) {
-        container.innerHTML = activeSlots.map(({ idx, slot }) => {
-          const c = slot.char;
-          const ultis = c.ultis || [];
-          const slotLabel = (editCharMode === '1v1')
-            ? 'Karakter Utama'
-            : (idx === 0 ? 'Slot 1: Leader' : (idx === 1 ? (editCharMode === 'DUO' ? 'Slot 2: Support' : 'Slot 2: Support 1') : 'Slot 3: Support 2'));
-
-          let ultiSelectionHtml = '';
-          if (ultis.length > 1) {
-            if (!slot.ulti || !ultis.includes(slot.ulti)) {
-              slot.ulti = ultis[0];
-            }
-            ultiSelectionHtml = `
-              <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px;">Pilih Jurus Ulti:</div>
-              <div class="ulti-options-grid">
-                ${ultis.map(u => {
-                  const isSel = (slot.ulti === u);
-                  return `
-                    <div class="admin-ulti-card ${isSel ? 'selected' : ''}" style="padding: 8px 12px;" onclick="selectEditCharSlotUlti(${idx}, '${escapeHtml(u).replace(/'/g, "\\'")}')">
-                      <div style="font-size: 0.84rem; font-weight: 800; color: #fff;">⚡ ${escapeHtml(u)}</div>
-                      <div style="font-size: 0.72rem; font-weight: 800; color: ${isSel ? '#facc15' : '#94a3b8'};">
-                        ${isSel ? '✅ Dipilih' : 'Pilih'}
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `;
-          } else {
-            slot.ulti = ultis[0] || '-';
-            ultiSelectionHtml = `
-              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between;">
-                <span style="font-size: 0.74rem; color: var(--text-muted);">Ultimate Terkunci:</span>
-                <span style="font-size: 0.85rem; font-weight: 800; color: var(--accent-gold);">⚡ ${escapeHtml(slot.ulti)}</span>
-              </div>
-            `;
-          }
-
-          return `
-            <div class="slot-ulti-card">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 0.75rem; font-weight: 900; color: var(--accent-gold); text-transform: uppercase;">${slotLabel}</span>
-                <span style="font-size: 0.88rem; font-weight: 900; color: #fff;">${escapeHtml(c.name)}</span>
-              </div>
-              ${ultiSelectionHtml}
-            </div>
-          `;
-        }).join('');
-      }
-
-      const allNames = activeSlots.map(a => a.slot.char.name).join(' / ');
-      const allUltis = activeSlots.map(a => a.slot.ulti).join(' / ');
 
       if (editCharTargetPlayer) {
         const sumPlayer = document.getElementById('edit-char-sum-player-name');
         const sumMode = document.getElementById('edit-char-sum-mode');
         const sumChar = document.getElementById('edit-char-sum-char-name');
-        const sumUlti = document.getElementById('edit-char-sum-ulti-name');
         if (sumPlayer) sumPlayer.innerText = `${editCharTargetPlayer.name} (${getTierLabel(editCharTargetPlayer.type)})`;
         if (sumMode) sumMode.innerText = (editCharMode === '1v1') ? '1vs1' : (editCharMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-        if (sumChar) sumChar.innerText = allNames || '-';
-        if (sumUlti) sumUlti.innerText = allUltis || '-';
+        if (sumChar) sumChar.innerText = activeSlots.map(slot => getCharShort1v1(slot.char.name)).join(' / ') || '-';
       }
-    }
-
-    function selectEditCharSlotUlti(slotIdx, ultiName) {
-      if (editCharSlots[slotIdx]) {
-        editCharSlots[slotIdx].ulti = ultiName;
-        setupEditCharStep2();
-      }
-    }
-
-    function selectEditCharUlti(ultiName) {
-      editCharSelectedUlti = ultiName;
-      if (editCharSlots[0]) editCharSlots[0].ulti = ultiName;
-      setupEditCharStep2();
     }
 
     function saveEditedPlayerChar() {
@@ -8718,16 +8066,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      const finalChar = activeSlots.map(s => s.char.name).join(' / ');
-      const finalUlti = activeSlots.map(s => s.ulti || (s.char.ultis && s.char.ultis[0]) || '-').join(' / ');
+      const finalChar = activeSlots.map(s => getCharShort1v1(s.char.name)).join(' / ');
 
       if (editCharTargetPlayer.id === 'p1' && state.p1) {
         state.p1.char = finalChar;
-        state.p1.ulti = finalUlti;
+        delete state.p1.ulti;
         state.p1.ticketMode = editCharMode;
       } else if (editCharTargetPlayer.id === 'p2' && state.p2) {
         state.p2.char = finalChar;
-        state.p2.ulti = finalUlti;
+        delete state.p2.ulti;
         state.p2.ticketMode = editCharMode;
       } else {
         const list = (editCharTargetPlayer.listType === 'queue') ? state.queue : state.saved;
@@ -8738,7 +8085,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           return;
         }
         player.char = finalChar;
-        player.ulti = finalUlti;
+        delete player.ulti;
         player.ticketMode = editCharMode;
       }
 
@@ -8756,31 +8103,31 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function renderQueue() {
       const container = document.getElementById('queue-list-container');
       const qCountEl = document.getElementById('queue-count');
-      if (qCountEl) qCountEl.innerText = `${state.queue.length}`;
-      container.innerHTML = '';
-
-      if (state.queue.length === 0) {
-        container.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem; padding: 12px 0;">Match queue kosong. Tambah pemain di atas atau dari List Tabungan.</div>';
-        return;
-      }
-
       sortQueue();
+      const activeMode = getActiveModeQueueMode();
+      const activeQueue = getActiveModeQueue();
+      if (qCountEl) qCountEl.innerText = `${activeQueue.length}`;
+      const modeLabel = document.getElementById('queue-active-mode-label');
+      if (modeLabel) modeLabel.innerText = `Pemain dalam match queue mode ${activeMode}:`;
+      if (!container) return;
+      container.innerHTML = '';
 
       const fastPlayers = [];
       const vipFreePlayers = [];
 
-      state.queue.forEach((p, idx) => {
-        const pTicketMode = (p.ticketMode === 'TIM' || p.ticketMode === 'DUO') ? 'TIM' : '1v1';
-        if (currentQueueTicketFilter === '1v1' && pTicketMode !== '1v1') return;
-        if (currentQueueTicketFilter === 'TIM' && pTicketMode !== 'TIM') return;
-
+      activeQueue.forEach((p, idx) => {
         const pTier = getTierLabel(p.type);
         if (pTier === 'SB') {
-          fastPlayers.push({ player: p, globalIdx: idx + 1, originalIdx: idx });
+          fastPlayers.push({ player: p, globalIdx: idx + 1, originalIdx: state.queue.indexOf(p) });
         } else {
-          vipFreePlayers.push({ player: p, globalIdx: idx + 1, originalIdx: idx });
+          vipFreePlayers.push({ player: p, globalIdx: idx + 1, originalIdx: state.queue.indexOf(p) });
         }
       });
+
+      if (activeQueue.length === 0) {
+        container.innerHTML = `<div style="color:var(--text-muted); font-size:0.85rem; padding: 12px 0;">Match queue mode ${activeMode} kosong. Antrean mode lain tetap tersimpan.</div>`;
+        return;
+      }
 
       const queueSections = [
         {
@@ -8861,10 +8208,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             const tBg = tLabel === '1v1' ? '#0284c7' : '#7c3aed';
             const ticketBadge = `<span class="badge" style="background:${tBg}; color:#fff; font-size:0.72rem; font-weight:800;" title="Jenis Tiket: ${tLabel}">🎟️ ${tLabel}</span>`;
             
-            const ultiText = p.ulti || getPlayerDefaultUlti(p.char) || '';
-            const ultiBadgeHtml = ultiText
-              ? `<span class="queue-ulti-pill" title="Jurus Ulti: ${escapeHtml(ultiText)}">⚡ ${escapeHtml(ultiText)}</span>`
-              : '';
+            const noteHtml = p.note ? `<span class="queue-note">📝 ${escapeHtml(p.note)}</span>` : '';
 
             item.innerHTML = `
               <div class="queue-item-left">
@@ -8880,7 +8224,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
                   </div>
                   <div class="queue-player-details">
                     <span class="queue-char-text">🥋 ${escapeHtml(formatChar(p.char))}</span>
-                    ${ultiBadgeHtml}
+                    ${noteHtml}
                     <span class="queue-match-pill" title="Sisa Match: ${p.matchesLeft}">🎟️ ${p.matchesLeft} Match</span>
                   </div>
                 </div>
@@ -9017,10 +8361,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             const tBg = tLabel === '1v1' ? '#0284c7' : '#7c3aed';
             const ticketBadge = `<span class="badge" style="background:${tBg}; color:#fff; font-size:0.72rem; font-weight:800;" title="Jenis Tiket: ${tLabel}">🎟️ ${tLabel}</span>`;
             
-            const ultiText = p.ulti || getPlayerDefaultUlti(p.char) || '';
-            const ultiBadgeHtml = ultiText
-              ? `<span class="queue-ulti-pill" title="Jurus Ulti: ${escapeHtml(ultiText)}">⚡ ${escapeHtml(ultiText)}</span>`
-              : '';
+            const noteHtml = p.note ? `<span class="queue-note">📝 ${escapeHtml(p.note)}</span>` : '';
 
             item.innerHTML = `
               <div class="queue-item-left">
@@ -9036,7 +8377,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
                   </div>
                   <div class="queue-player-details">
                     <span class="queue-char-text">🥋 ${escapeHtml(formatChar(p.char))}</span>
-                    ${ultiBadgeHtml}
+                    ${noteHtml}
                     <span class="queue-match-pill" title="Sisa Match: ${p.matchesLeft}">🎟️ ${p.matchesLeft} Match</span>
                   </div>
                 </div>
@@ -9187,7 +8528,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               const qEl = document.createElement('div');
               qEl.className = 'overlay-qitem';
               qEl.innerHTML = `
-                <span style="font-weight:700;">#${globalSavedIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatChar(p.char))}</span></span>
+                <span style="font-weight:700;">#${globalSavedIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatChar(p.char))}</span>${p.note ? ` | <span style="font-weight:400; color:var(--c-slate);">📝 ${escapeHtml(p.note)}</span>` : ''}</span>
                 <span style="display:flex; gap:6px; align-items:center;">
                   <span class="badge badge-${itemCls}">${pTierLabel}</span>
                   <span style="font-size:0.85rem; font-weight:900; color:var(--c-white); background:rgba(255,255,255,0.12); padding:1px 6px; border-radius:3px; border:1px solid var(--c-slate); min-width:28px; text-align:center;">${p.matchesLeft}</span>
@@ -9245,7 +8586,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               const qEl = document.createElement('div');
               qEl.className = 'overlay-qitem';
               qEl.innerHTML = `
-                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatChar(p.char))}</span></span>
+                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatChar(p.char))}</span>${p.note ? ` | <span style="font-weight:400; color:var(--c-slate);">📝 ${escapeHtml(p.note)}</span>` : ''}</span>
                 <span style="display:flex; gap:6px; align-items:center;">
                   <span class="badge badge-fast">SB</span>
                   <span style="font-size:0.85rem; font-weight:900; color:var(--c-white); background:rgba(255,255,255,0.12); padding:1px 6px; border-radius:3px; border:1px solid var(--c-slate); min-width:28px; text-align:center;">${p.matchesLeft}</span>
@@ -9280,7 +8621,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               const qEl = document.createElement('div');
               qEl.className = 'overlay-qitem';
               qEl.innerHTML = `
-                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatChar(p.char))}</span></span>
+                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);"> ${escapeHtml(formatChar(p.char))}</span>${p.note ? ` | <span style="font-weight:400; color:var(--c-slate);">📝 ${escapeHtml(p.note)}</span>` : ''}</span>
                 <span style="display:flex; gap:6px; align-items:center;">
                   <span class="badge badge-${itemCls}">${pTierLabel}</span>
                   <span style="font-size:0.85rem; font-weight:900; color:var(--c-white); background:rgba(255,255,255,0.12); padding:1px 6px; border-radius:3px; border:1px solid var(--c-slate); min-width:28px; text-align:center;">${p.matchesLeft}</span>
@@ -9408,9 +8749,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         </div>
 
         <div>
-          <label style="font-size:0.75rem; font-weight:800; color:#cbd5e1; display:block; margin-bottom:3px;">Jurus
-            Ultimate (Opsional):</label>
-          <input type="text" id="edit-pending-ulti" class="form-control" style="width:100%;">
+          <label style="font-size:0.75rem; font-weight:800; color:#cbd5e1; display:block; margin-bottom:3px;">Catatan (opsional):</label>
+          <textarea id="edit-pending-note" class="form-control" rows="2" maxlength="300" style="width:100%;"></textarea>
         </div>
 
         <div>
@@ -9494,7 +8834,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           </div>
         </div>
 
-        <!-- Karakter & Ulti -->
+        <!-- Karakter -->
         <div
           style="background:rgba(34,40,49,0.85); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:8px 10px; margin-bottom:10px;">
           <div style="font-size:0.70rem; color:#929AAB; font-weight:800; text-transform:uppercase;">Karakter Pilihan:
@@ -9503,8 +8843,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             style="font-size:0.90rem; font-weight:900; color:#F7F7F7; margin-top:2px; word-break:break-word;">
             -
           </div>
-          <div id="notif-player-ulti"
-            style="display:none; color:#facc15; font-size:0.78rem; font-weight:800; margin-top:3px; word-break:break-word;">
+          <div id="notif-player-note"
+            style="display:none; color:#cbd5e1; font-size:0.78rem; font-weight:800; margin-top:3px; word-break:break-word;">
             -
           </div>
         </div>

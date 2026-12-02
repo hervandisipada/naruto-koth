@@ -843,7 +843,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         </div>
         <div class="step-crumb" id="step-crumb-3">
           <span class="step-num">3</span>
-          <span>Pilih Ulti</span>
+          <span>Konfirmasi</span>
         </div>
       </div>
 
@@ -873,6 +873,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
                 <div>1. ✅ <b>Wajib Follow</b> TikTok Host <b>@herzg1209</b></div>
                 <div>2. 👆 <b>Wajib Tap-tap Layar</b> Live Stream Host</div>
                 <div>3. 📺 <b>Stay di Live Stream</b> agar antrian tidak terlewat saat giliranmu dipanggil!</div>
+                <div>4. ⏱️ <b>Maksimal 1x Request per 30 Menit</b> per akun/perangkat</div>
               </div>
             </div>
           </div>
@@ -902,7 +903,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               <span id="free-selected-char-badge" style="color: #4ade80; font-weight:800; font-size:0.75rem;"></span>
             </label>
             <input type="text" id="free-char-search" class="form-control"
-              placeholder="🔍 Cari nama karakter atau ulti (misal: Sasuke, kilat, malam...)" autocomplete="off"
+              placeholder="🔍 Cari nama karakter (misal: Naruto, Sasuke...)" autocomplete="off"
               oninput="filterFreeChars()">
           </div>
 
@@ -911,28 +912,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
           <!-- Grid Karakter A-Z -->
           <div class="char-grid-container" id="free-char-grid"></div>
+          <div class="form-group">
+            <label class="form-label" for="free-note-input">Catatan (opsional)</label>
+            <textarea id="free-note-input" class="form-control" rows="2" maxlength="300" placeholder="Catatan untuk admin / overlay..."></textarea>
+          </div>
         </div>
 
-        <!-- LANGKAH 3: PILIH ULTI (JIKA LEBIH DARI 1) & KONFIRMASI -->
+        <!-- LANGKAH 3: KONFIRMASI -->
         <div id="free-step-3" class="step-panel" style="display: none;">
-          <!-- Multi-slot ulti container -->
-          <div id="free-slots-ulti-container">
-            <!-- Rendered dynamically per slot -->
-          </div>
-
-          <div id="free-multi-ulti-box" style="display: none;">
-            <div style="font-size:0.84rem; font-weight:800; color:#fde047; margin-bottom:8px;">
-              ⚡ Karakter terpilih memiliki lebih dari 1 Ultimate Jutsu. Pilih salah satu:
-            </div>
-            <div class="ulti-options-grid" id="free-ulti-options"></div>
-          </div>
-
-          <div id="free-single-ulti-box" style="display: none; background: rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px 14px; margin-bottom:10px;">
-            <div style="font-size:0.80rem; color:#cbd5e1;">⚡ Ultimate Bawaan Karakter:</div>
-            <div id="free-single-ulti-text" style="font-size:0.95rem; font-weight:900; color:#facc15; margin-top:2px;"></div>
-            <div style="font-size:0.70rem; color:#94a3b8; margin-top:2px;">*Karakter ini hanya memiliki 1 Ultimate bawaan.</div>
-          </div>
-
           <!-- RINGKASAN DATA -->
           <div class="reg-summary-card">
             <div style="font-size:0.74rem; font-weight:900; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px;">Ringkasan Pendaftaran Free:</div>
@@ -949,8 +936,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               <span class="summary-row-val" id="sum-free-char">-</span>
             </div>
             <div class="summary-row">
-              <span class="summary-row-label">Ultimate Jutsu:</span>
-              <span class="summary-row-val" id="sum-free-ulti" style="color: #facc15;">-</span>
+              <span class="summary-row-label">Catatan:</span>
+              <span class="summary-row-val" id="sum-free-note">-</span>
             </div>
             <div class="summary-row">
               <span class="summary-row-label">Jumlah Match:</span>
@@ -1005,8 +992,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           <span class="summary-row-val" id="suc-free-char">-</span>
         </div>
         <div class="summary-row">
-          <span class="summary-row-label">Ultimate:</span>
-          <span class="summary-row-val" id="suc-free-ulti" style="color: #facc15;">-</span>
+          <span class="summary-row-label">Catatan:</span>
+          <span class="summary-row-val" id="suc-free-note">-</span>
         </div>
       </div>
 
@@ -1027,6 +1014,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
   <script>
     // State & Sync
     let state = <?= $initialStateJson ?>;
+    const KOTH_STATIC_DEPLOY = false;
     let _lastServerJson = JSON.stringify(state);
     let cloudMqttClient = null;
     const LOCAL_CLIENT_ID = 'reg_free_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
@@ -1054,31 +1042,34 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       return `${getAppBaseUrl()}api/state.php?room=${encodeURIComponent(streamKey)}`;
     }
 
+    function getRegistrationApiUrl() {
+      return `${getAppBaseUrl()}api/register.php?room=${encodeURIComponent(streamKey)}`;
+    }
+
     // Modal state
     let freeCurrentStep = 1;
     let freeSlots = [
-      { char: null, ulti: '' },
-      { char: null, ulti: '' },
-      { char: null, ulti: '' }
+      { char: null },
+      { char: null },
+      { char: null }
     ];
     let freeActiveSlot = 0; // 0, 1, 2
     let freeTimCount = 3; // 2 or 3 in TIM mode
     let freeSelectedChar = null; // backward compatibility
-    let freeSelectedUlti = '';
     let freeAlphaFilter = 'ALL';
 
     function openFreeModal() {
       freeCurrentStep = 1;
       freeSlots = [
-        { char: null, ulti: '' },
-        { char: null, ulti: '' },
-        { char: null, ulti: '' }
+        { char: null },
+        { char: null },
+        { char: null }
       ];
       freeActiveSlot = 0;
       freeTimCount = 3;
       freeSelectedChar = null;
-      freeSelectedUlti = '';
       document.getElementById('free-name-input').value = '';
+      document.getElementById('free-note-input').value = '';
       document.getElementById('free-name-warning').style.display = 'none';
       document.getElementById('free-char-search').value = '';
       freeAlphaFilter = 'ALL';
@@ -1105,7 +1096,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function toggleFreeTimSlot3() {
       if (freeTimCount === 3) {
         freeTimCount = 2;
-        freeSlots[2] = { char: null, ulti: '' };
+        freeSlots[2] = { char: null };
         if (freeActiveSlot === 2) freeActiveSlot = 1;
       } else {
         freeTimCount = 3;
@@ -1121,7 +1112,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function renderFreeSlotTabs() {
-      const activeMode = (state.masterMode || '1v1').toUpperCase();
+      const activeMode = state.masterMode || '1v1';
       const container = document.getElementById('free-slot-tabs');
       const flexBar = document.getElementById('free-tim-flex-bar');
       const flexBtn = document.getElementById('btn-free-tim-toggle-slot3');
@@ -1195,13 +1186,18 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           showFreeWarning(dup.message);
           return;
         }
+        const cd = checkFreeCooldown(nameVal, state);
+        if (!cd.allowed) {
+          showFreeWarning(cd.reason);
+          return;
+        }
         hideFreeWarning();
         renderFreeSlotTabs();
         renderFreeCharGrid();
       }
 
       if (step === 3) {
-        const activeMode = (state.masterMode || '1v1').toUpperCase();
+        const activeMode = state.masterMode || '1v1';
         if (activeMode === '1v1') {
           if (!freeSlots[0].char) {
             alert('Silakan pilih salah satu karakter Naruto terlebih dahulu!');
@@ -1247,7 +1243,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         btnSubmit.style.display = 'none';
       } else if (step === 2) {
         btnNext.style.display = 'inline-flex';
-        btnNext.innerText = 'Lanjut: Pilih Ulti ➜';
+        btnNext.innerText = 'Lanjut: Konfirmasi ➜';
         btnSubmit.style.display = 'none';
       } else if (step === 3) {
         btnNext.style.display = 'none';
@@ -1306,20 +1302,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           const matchName = c.name.toLowerCase().includes(q) || (typeof normCharName === 'function' && normCharName(c.name).includes(normCharName(q)));
           const matchShort = c.short1v1 && c.short1v1.toLowerCase().includes(q);
           const matchTeam = c.shortTeam && c.shortTeam.toLowerCase().includes(q);
-          const matchedUlti = Array.isArray(c.ultis) ? c.ultis.find(u => u.toLowerCase().includes(q) || (typeof normCharName === 'function' && normCharName(u).includes(normCharName(q)))) : null;
-          c._matchedUlti = matchedUlti || null;
-          return matchName || matchShort || matchTeam || Boolean(matchedUlti);
+          return matchName || matchShort || matchTeam;
         });
       } else {
-        list.forEach(c => c._matchedUlti = null);
       }
 
       if (list.length === 0) {
-        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: #94a3b8; font-size: 0.85rem;">Tidak ada karakter atau jurus ulti yang cocok dengan "${escapeHtml(q)}".</div>`;
+        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: #94a3b8; font-size: 0.85rem;">Tidak ada karakter yang cocok dengan "${escapeHtml(q)}".</div>`;
         return;
       }
 
-      const activeMode = (state.masterMode || '1v1').toUpperCase();
+      const activeMode = state.masterMode || '1v1';
       const totalSlots = (activeMode === '1v1') ? 1 : (activeMode === 'DUO' ? 2 : freeTimCount);
       const curSlotChar = freeSlots[freeActiveSlot] ? freeSlots[freeActiveSlot].char : null;
 
@@ -1333,19 +1326,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const isSel = curSlotChar && curSlotChar.id === c.id;
         const isTeamOrDuo = (activeMode === 'DUO' || activeMode === 'TIM' || activeMode === 'TRIO');
         const dupSlotIdx = isTeamOrDuo ? freeSlots.findIndex((s, idx) => idx !== freeActiveSlot && s.char && isSameBaseCharacter(s.char, c)) : -1;
-        const ultiCount = (c.ultis && c.ultis.length > 0) ? c.ultis.length : 1;
-        const safeUltiArg = c._matchedUlti ? escapeHtml(c._matchedUlti).replace(/'/g, "\\'") : '';
-        const matchTagHtml = c._matchedUlti ? `
-          <div style="font-size:0.68rem; font-weight:800; color:#facc15; background:rgba(234, 179, 8, 0.15); border:1px solid rgba(234, 179, 8, 0.35); padding:2px 6px; border-radius:4px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Ulti Cocok: ${escapeHtml(c._matchedUlti)}">
-            ⚡ ${escapeHtml(c._matchedUlti)}
-          </div>
-        ` : '';
-
         const banned = typeof isCharBanned === 'function' && isCharBanned(c);
         const vipOnly = !banned && (typeof isCharVipExclusive === 'function' && isCharVipExclusive(c));
 
         let cardClass = 'char-card-item';
-        let clickAttr = `onclick="selectFreeChar(${c.id}, '${safeUltiArg}')"`;
+        let clickAttr = `onclick="selectFreeChar(${c.id})"`;
         let statusBadgeHtml = '';
 
         if (banned) {
@@ -1372,10 +1357,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
         return `
           <div class="${cardClass}" ${clickAttr}>
-            <div class="char-card-name">${escapeHtml(c.name)}</div>
-            ${matchTagHtml}
+            <div class="char-card-name">${escapeHtml(c.short1v1 || c.name)}</div>
             <div class="char-card-meta">
-              <span class="char-ulti-badge">⚡ ${ultiCount} Ulti</span>
               ${metaRight}
             </div>
           </div>
@@ -1383,7 +1366,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }).join('');
     }
 
-    function selectFreeChar(id, preselectedUlti = '') {
+    function selectFreeChar(id) {
       const c = NARUTO_CHARACTERS.find(x => x.id === id);
       if (!c) return;
       if (typeof isCharBanned === 'function' && isCharBanned(c)) {
@@ -1395,7 +1378,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      const activeMode = (state.masterMode || '1v1').toUpperCase();
+      const activeMode = state.masterMode || '1v1';
       const isTeamOrDuo = (activeMode === 'DUO' || activeMode === 'TIM' || activeMode === 'TRIO');
       if (isTeamOrDuo) {
         const dupIdx = freeSlots.findIndex((s, idx) => idx !== freeActiveSlot && s.char && isSameBaseCharacter(s.char, c));
@@ -1406,17 +1389,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      let chosenUlti = preselectedUlti;
-      if (!chosenUlti && c.ultis && c.ultis.length > 0) {
-        chosenUlti = c.ultis[0];
-      }
-
       freeSlots[freeActiveSlot] = {
-        char: c,
-        ulti: chosenUlti || '-'
+        char: c
       };
       freeSelectedChar = freeSlots[0].char;
-      freeSelectedUlti = freeSlots[0].ulti;
 
       const totalSlots = (activeMode === '1v1') ? 1 : (activeMode === 'DUO' ? 2 : freeTimCount);
 
@@ -1440,101 +1416,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function setupFreeStep3() {
-      const activeMode = (state.masterMode || '1v1').toUpperCase();
-      const container = document.getElementById('free-slots-ulti-container');
-      const multiBox = document.getElementById('free-multi-ulti-box');
-      const singleBox = document.getElementById('free-single-ulti-box');
-
-      if (multiBox) multiBox.style.display = 'none';
-      if (singleBox) singleBox.style.display = 'none';
-
+      const activeMode = state.masterMode || '1v1';
       const totalSlots = (activeMode === '1v1') ? 1 : (activeMode === 'DUO' ? 2 : freeTimCount);
-      const activeSlots = [];
-      for (let i = 0; i < totalSlots; i++) {
-        if (freeSlots[i] && freeSlots[i].char) {
-          activeSlots.push({ idx: i, slot: freeSlots[i] });
-        }
-      }
+      const activeSlots = freeSlots.slice(0, totalSlots).filter(slot => slot && slot.char);
+      const note = (document.getElementById('free-note-input').value || '').trim();
 
-      if (activeSlots.length === 0) return;
-
-      if (container) {
-        container.innerHTML = activeSlots.map(({ idx, slot }) => {
-          const c = slot.char;
-          const ultis = c.ultis || [];
-          const slotLabel = (activeMode === '1v1')
-            ? 'Karakter Utama'
-            : (idx === 0 ? 'Slot 1: Leader' : (idx === 1 ? (activeMode === 'DUO' ? 'Slot 2: Support' : 'Slot 2: Support 1') : 'Slot 3: Support 2'));
-
-          let ultiSelectionHtml = '';
-          if (ultis.length > 1) {
-            if (!slot.ulti || !ultis.includes(slot.ulti)) {
-              slot.ulti = ultis[0];
-            }
-            ultiSelectionHtml = `
-              <div style="font-size: 0.76rem; color: #94a3b8; margin-bottom: 6px;">Pilih Jurus Ulti:</div>
-              <div class="ulti-options-grid">
-                ${ultis.map(u => {
-                  const isSel = (slot.ulti === u);
-                  return `
-                    <div class="ulti-card-item ${isSel ? 'selected' : ''}" style="padding: 8px 12px;" onclick="selectFreeSlotUlti(${idx}, '${escapeHtml(u).replace(/'/g, "\\'")}')">
-                      <div class="ulti-card-name" style="font-size: 0.84rem;">⚡ ${escapeHtml(u)}</div>
-                      <span style="font-size: 0.72rem; font-weight: 800; color: ${isSel ? '#facc15' : '#94a3b8'};">
-                        ${isSel ? '✅ Dipilih' : 'Pilih'}
-                      </span>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `;
-          } else {
-            slot.ulti = ultis[0] || '-';
-            ultiSelectionHtml = `
-              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between;">
-                <span style="font-size: 0.74rem; color: #94a3b8;">Ultimate Terkunci:</span>
-                <span style="font-size: 0.85rem; font-weight: 800; color: #facc15;">⚡ ${escapeHtml(slot.ulti)}</span>
-              </div>
-            `;
-          }
-
-          return `
-            <div class="slot-ulti-card">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 0.75rem; font-weight: 900; color: #4ade80; text-transform: uppercase;">${slotLabel}</span>
-                <span style="font-size: 0.88rem; font-weight: 900; color: #fff;">${escapeHtml(c.name)}</span>
-              </div>
-              ${ultiSelectionHtml}
-            </div>
-          `;
-        }).join('');
-      }
-
-      const allNames = activeSlots.map(a => a.slot.char.name).join(' / ');
-      const allUltis = activeSlots.map(a => a.slot.ulti).join(' / ');
-
-      const nameVal = (document.getElementById('free-name-input').value || '').trim();
-      const sumName = document.getElementById('sum-free-name');
-      const sumMode = document.getElementById('sum-free-mode');
-      const sumChar = document.getElementById('sum-free-char');
-      const sumUlti = document.getElementById('sum-free-ulti');
-
-      if (sumName) sumName.innerText = nameVal;
-      if (sumMode) sumMode.innerText = (activeMode === '1v1') ? '1vs1' : (activeMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-      if (sumChar) sumChar.innerText = allNames || '-';
-      if (sumUlti) sumUlti.innerText = allUltis || '-';
-    }
-
-    function selectFreeSlotUlti(slotIdx, u) {
-      if (freeSlots[slotIdx]) {
-        freeSlots[slotIdx].ulti = u;
-        setupFreeStep3();
-      }
-    }
-
-    function selectFreeUlti(u) {
-      freeSelectedUlti = u;
-      if (freeSlots[0]) freeSlots[0].ulti = u;
-      setupFreeStep3();
+      document.getElementById('sum-free-name').innerText = (document.getElementById('free-name-input').value || '').trim();
+      document.getElementById('sum-free-mode').innerText = (activeMode === '1v1') ? '1vs1' : (activeMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
+      document.getElementById('sum-free-char').innerText = activeSlots.map(slot => slot.char.short1v1 || slot.char.name).join(' / ') || '-';
+      document.getElementById('sum-free-note').innerText = note || '-';
     }
 
     // Submit pendaftaran FREE
@@ -1546,7 +1436,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      const activeMode = (state.masterMode || '1v1').toUpperCase();
+      const activeMode = state.masterMode || '1v1';
       if (activeMode === '1v1') {
         if (!freeSlots[0].char) {
           alert('Karakter belum dipilih!');
@@ -1608,15 +1498,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      // 2. Daily free limit
-      const dailyCheck = checkFreeDailyLimit(name, state);
-      if (!dailyCheck.allowed) {
-        alert(`❌ BATAS PENDAFTARAN FREE TERCAPAI!\n\n${dailyCheck.reason}`);
+      // 2. Cooldown 30 menit per akun
+      const cdCheck = checkFreeCooldown(name, state);
+      if (!cdCheck.allowed) {
+        alert(`❌ BATAS PENDAFTARAN FREE (COOLDOWN)!\n\n${cdCheck.reason}`);
         return;
       }
 
-      const fullChar = activeSlots.map(s => s.char.name).join(' / ');
-      const fullUlti = activeSlots.map(s => s.ulti || (s.char.ultis ? s.char.ultis[0] : '-')).join(' / ');
+      const fullChar = activeSlots.map(s => s.char.short1v1 || s.char.name).join(' / ');
+      const note = (document.getElementById('free-note-input').value || '').trim();
 
       // Ambil state terbaru
       if (window.location.protocol.startsWith('http')) {
@@ -1638,12 +1528,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         alert(`❌ PENDAFTARAN DITOLAK!\n\n${dupLatest.message}.`);
         return;
       }
+      const cdLatest = checkFreeCooldown(name, state);
+      if (!cdLatest.allowed) {
+        alert(`❌ BATAS PENDAFTARAN FREE (COOLDOWN)!\n\n${cdLatest.reason}`);
+        return;
+      }
 
       const newPlayer = {
         id: 'pl_' + Date.now().toString(),
         name,
         char: fullChar,
-        ulti: fullUlti,
+        note,
         matchesLeft: 1,
         ws: 0,
         type: 'FREE',
@@ -1660,7 +1555,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (!Array.isArray(state.registeredUsers)) state.registeredUsers = [];
       if (!state.registeredUsers.includes(name)) state.registeredUsers.push(name);
 
-      await saveAndBroadcastState();
+      const saved = await saveAndBroadcastState({ action: 'register', player: newPlayer });
+      if (!saved) {
+        alert('Pendaftaran gagal disimpan. Silakan coba kembali.');
+        return;
+      }
+      if (saved.player && saved.player.id) newPlayer.id = saved.player.id;
 
       closeFreeModal();
 
@@ -1669,7 +1569,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       document.getElementById('suc-free-name').innerText = name;
       document.getElementById('suc-free-pos').innerText = `#${qIdx !== -1 ? qIdx + 1 : state.queue.length}`;
       document.getElementById('suc-free-char').innerText = fullChar;
-      document.getElementById('suc-free-ulti').innerText = fullUlti;
+      document.getElementById('suc-free-note').innerText = note || '-';
       document.getElementById('modal-free-success').style.display = 'flex';
     }
 
@@ -1679,7 +1579,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (!Array.isArray(st.queue)) st.queue = [];
       if (!Array.isArray(st.pendingApprovals)) st.pendingApprovals = [];
       if (!Array.isArray(st.registeredUsers)) st.registeredUsers = [];
-      if (!st.masterMode) st.masterMode = '1v1';
+      const masterMode = String(st.masterMode || '1v1').toUpperCase();
+      if (masterMode === 'DUO') st.masterMode = 'DUO';
+      else if (masterMode === 'TIM' || masterMode === 'TRIO') st.masterMode = 'TIM';
+      else st.masterMode = '1v1';
     }
 
     function checkDuplicatePlayer(name, st) {
@@ -1712,28 +1615,52 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       return null;
     }
 
-    function checkFreeDailyLimit(name, st) {
-      const todayStr = new Date().toISOString().slice(0, 10);
+    function checkFreeCooldown(name, st) {
       const normName = (name || '').trim().toLowerCase();
+      const cooldownMs = 30 * 60 * 1000; // 30 menit
+      const now = Date.now();
 
-      try {
-        const devKey = 'koth_free_reg_date';
-        const lastRegDate = localStorage.getItem(devKey);
-        if (lastRegDate === todayStr) {
-          return {
-            allowed: false,
-            reason: 'Perangkat ini sudah mendaftar Tier FREE hari ini (' + todayStr + ').\nSilakan pilih Tier VIP / SROBOT atau daftar kembali besok.'
-          };
+      // 1. Cek dari state global database (sinkron dengan antrean Live TikTok & pemain lain)
+      if (st && st.freeLastReq && typeof st.freeLastReq === 'object') {
+        const lastTs = st.freeLastReq[normName];
+        if (lastTs) {
+          const lastMs = (lastTs > 1e11) ? lastTs : (lastTs * 1000);
+          const diff = now - lastMs;
+          if (diff < cooldownMs) {
+            const remMin = Math.ceil((cooldownMs - diff) / 60000);
+            return {
+              allowed: false,
+              reason: `Nama "${name}" baru saja mendaftar jalur FREE.\nJalur FREE dibatasi maksimal 1x per 30 menit per akun.\nSilakan coba lagi dalam ${remMin} menit atau pilih Tier VIP / SROBOT.`
+            };
+          }
         }
-      } catch (e) { }
+      }
 
+      // 2. Cek dari localStorage browser lokal
       try {
-        const nameKey = 'koth_free_user_' + normName + '_' + todayStr;
-        if (localStorage.getItem(nameKey)) {
-          return {
-            allowed: false,
-            reason: 'Nama "' + name + '" sudah mendaftar Tier FREE hari ini (' + todayStr + ').\nSilakan pilih Tier VIP / SROBOT atau daftar kembali besok.'
-          };
+        const nameKey = 'koth_free_user_' + normName;
+        const lastLocal = localStorage.getItem(nameKey);
+        if (lastLocal) {
+          const diff = now - parseInt(lastLocal, 10);
+          if (diff < cooldownMs) {
+            const remMin = Math.ceil((cooldownMs - diff) / 60000);
+            return {
+              allowed: false,
+              reason: `Nama "${name}" baru saja mendaftar jalur FREE.\nJalur FREE dibatasi maksimal 1x per 30 menit per akun.\nSilakan coba lagi dalam ${remMin} menit atau pilih Tier VIP / SROBOT.`
+            };
+          }
+        }
+
+        const devLast = localStorage.getItem('koth_free_reg_device');
+        if (devLast) {
+          const diff = now - parseInt(devLast, 10);
+          if (diff < cooldownMs) {
+            const remMin = Math.ceil((cooldownMs - diff) / 60000);
+            return {
+              allowed: false,
+              reason: `Perangkat ini baru saja mendaftar jalur FREE.\nJalur FREE dibatasi 1x tiap 30 menit.\nSilakan coba lagi dalam ${remMin} menit atau pilih Tier VIP / SROBOT.`
+            };
+          }
         }
       } catch (e) { }
 
@@ -1741,35 +1668,59 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function recordFreeRegistration(name, st) {
-      const todayStr = new Date().toISOString().slice(0, 10);
       const normName = (name || '').trim().toLowerCase();
-      try { localStorage.setItem('koth_free_reg_date', todayStr); } catch (e) { }
-      try { localStorage.setItem('koth_free_user_' + normName + '_' + todayStr, Date.now().toString()); } catch (e) { }
+      const now = Date.now();
+      try { localStorage.setItem('koth_free_reg_device', now.toString()); } catch (e) { }
+      try { localStorage.setItem('koth_free_user_' + normName, now.toString()); } catch (e) { }
+      if (st) {
+        if (!st.freeLastReq || typeof st.freeLastReq !== 'object') st.freeLastReq = {};
+        st.freeLastReq[normName] = Math.floor(now / 1000);
+      }
     }
 
     function interleaveVipFree(vipPlayers, freePlayers, vipConsecutiveCount = 0) {
+      if (!Array.isArray(vipPlayers) || vipPlayers.length === 0) return [...(freePlayers || [])];
+      if (!Array.isArray(freePlayers) || freePlayers.length === 0) return [...vipPlayers];
+
       const result = [];
       let vIdx = 0;
       let fIdx = 0;
 
-      // Jatah VIP ronde pertama sebelum giliran 1x FREE (maksimal 3x VIP berturut-turut)
-      const firstBlockVipCount = Math.max(0, 3 - (vipConsecutiveCount || 0));
-      if (firstBlockVipCount > 0) {
-        for (let i = 0; i < firstBlockVipCount && vIdx < vipPlayers.length; i++) {
-          result.push(vipPlayers[vIdx++]);
-        }
+      // Aturan Revisi: Semua VIP yang sudah mendaftar SEBELUM Free pertama HARUS tetap di depan Free tersebut!
+      // (Pemain Free yang baru mendaftar tidak boleh menyalip pemain VIP yang sudah lama mengantre)
+      const firstFree = freePlayers[0];
+      const firstFreeTime = (firstFree && typeof firstFree.registeredAt === 'number') ? firstFree.registeredAt : Infinity;
+
+      // 1. Masukkan semua VIP yang mendaftar sebelum Free pertama
+      while (vIdx < vipPlayers.length && (vipPlayers[vIdx].registeredAt || 0) <= firstFreeTime) {
+        result.push(vipPlayers[vIdx++]);
       }
 
+      // 2. Jika VIP yang mendaftar sebelum Free pertama kurang dari jatah ronde 3x VIP,
+      // maka VIP baru (yang daftar setelah Free) boleh melengkapi kuota awal ronde pertama
+      const initialVipCount = result.length;
+      const remainingInitialQuota = Math.max(0, 3 - (vipConsecutiveCount || 0) - initialVipCount);
+      for (let i = 0; i < remainingInitialQuota && vIdx < vipPlayers.length; i++) {
+        result.push(vipPlayers[vIdx++]);
+      }
+
+      // 3. Masukkan Free pertama
+      if (fIdx < freePlayers.length) {
+        result.push(freePlayers[fIdx++]);
+      }
+
+      // 4. Lanjutkan giliran standar: 3x VIP -> 1x FREE -> 3x VIP dst
       while (vIdx < vipPlayers.length || fIdx < freePlayers.length) {
-        // Giliran 1x FREE
-        if (fIdx < freePlayers.length) {
-          result.push(freePlayers[fIdx++]);
-        }
         // Giliran 3x VIP
         for (let i = 0; i < 3 && vIdx < vipPlayers.length; i++) {
           result.push(vipPlayers[vIdx++]);
         }
+        // Giliran 1x FREE
+        if (fIdx < freePlayers.length) {
+          result.push(freePlayers[fIdx++]);
+        }
       }
+
       return result;
     }
 
@@ -1798,7 +1749,22 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       // safe no-op
     }
 
-    async function saveAndBroadcastState() {
+    async function restoreStateAfterFailedRegistration() {
+      if (!KOTH_STATIC_DEPLOY) return;
+      try {
+        const response = await fetch(getStateApiUrl(), { cache: 'no-store' });
+        if (!response.ok) return;
+        state = await response.json();
+        sanitizeState(state);
+        _lastServerJson = JSON.stringify(state);
+        try { localStorage.setItem('koth_naruto_state', _lastServerJson); } catch (e) { }
+        renderHubMode();
+      } catch (error) {
+        console.error('Gagal memuat ulang state setelah pendaftaran gagal:', error);
+      }
+    }
+
+    async function saveAndBroadcastState(publicAction = null) {
       state._clientId = LOCAL_CLIENT_ID;
       state._ts = Date.now();
       const stateJson = JSON.stringify(state);
@@ -1817,22 +1783,41 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (window.location.protocol.startsWith('http')) {
         pendingSaves++;
         try {
-          const res = await fetch(getStateApiUrl(), {
+          const res = await fetch(KOTH_STATIC_DEPLOY && publicAction ? getRegistrationApiUrl() : getStateApiUrl(), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: stateJson
+            body: JSON.stringify(KOTH_STATIC_DEPLOY && publicAction
+              ? { ...publicAction, room: STREAM_KEY }
+              : state)
           });
           if (!res.ok) {
             console.error('Save to MySQL returned status:', res.status);
+            await restoreStateAfterFailedRegistration();
+            return null;
           }
+          const responseData = await res.json();
+          if (KOTH_STATIC_DEPLOY && publicAction && responseData.state) {
+            state = responseData.state;
+            sanitizeState(state);
+            _lastServerJson = JSON.stringify(state);
+            try { localStorage.setItem('koth_naruto_state', _lastServerJson); } catch (e) { }
+            if (kothSyncChannel) {
+              try { kothSyncChannel.postMessage({ type: 'KOTH_STATE_UPDATE', state, ts: Date.now(), clientId: LOCAL_CLIENT_ID }); } catch (e) { }
+            }
+          }
+          renderHubMode();
+          return responseData;
         } catch (err) {
           console.error('Gagal menyimpan state ke database:', err);
+          await restoreStateAfterFailedRegistration();
+          return null;
         } finally {
           pendingSaves = Math.max(0, pendingSaves - 1);
         }
       }
 
       renderHubMode();
+      return { status: 'ok' };
     }
 
     function renderHubMode() {

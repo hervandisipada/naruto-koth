@@ -189,7 +189,7 @@ declare(strict_types=1);
   // Hanzou (86), All Kiba (21, 120, 148), All Lee (19, 118, 146), Shisui (26),
   // All Sai (8, 145), Hashirama Edo Tensei (30), Minato Edo (34), Ino Kecil (116),
   // Kakashi Kilat/DMS (9), Sasuke Kirin (51), Guy Malam (12), Kabuto Enam Jalan/Petapa (53), Mitsuki (134)
-  const VIP_EXCLUSIVE_CHAR_IDS = [8, 9, 12, 19, 21, 26, 30, 34, 51, 53, 86, 116, 118, 120, 134, 145, 146, 148];
+  const VIP_EXCLUSIVE_CHAR_IDS = [8, 9, 12, 19, 21, 26, 30, 34, 48, 51, 53, 72, 82, 83, 86, 116, 118, 120, 133, 134, 145, 146, 148, 152, 155];
 
   function isCharBanned(c) {
     if (!c) return false;
@@ -269,7 +269,10 @@ declare(strict_types=1);
   }
 
   const NARUTO_NORM_MAP = new Map();
-  NARUTO_CHARACTERS.forEach(c => NARUTO_NORM_MAP.set(normCharName(c.name), c));
+  NARUTO_CHARACTERS.forEach(c => {
+    NARUTO_NORM_MAP.set(normCharName(c.name), c);
+    if (c.short1v1) NARUTO_NORM_MAP.set(normCharName(c.short1v1), c);
+  });
 
   function findNarutoChar(name) {
     if (!name) return null;
@@ -277,17 +280,6 @@ declare(strict_types=1);
     const direct = NARUTO_CHARACTERS.find(c => c.name.toLowerCase() === clean.toLowerCase());
     if (direct) return direct;
     return NARUTO_NORM_MAP.get(normCharName(clean)) || null;
-  }
-
-  function getPlayerDefaultUlti(charName) {
-    if (!charName) return '-';
-    const parts = charName.split('/').map(s => s.trim());
-    const ultis = [];
-    parts.forEach(p => {
-      const c = findNarutoChar(p);
-      if (c && c.ultis && c.ultis.length > 0) ultis.push(c.ultis[0]);
-    });
-    return ultis.length > 0 ? ultis.join(' / ') : '-';
   }
 
   function formatChar(charStr, mode = '1v1') {

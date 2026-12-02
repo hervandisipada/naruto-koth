@@ -894,7 +894,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
           <div class="btn-hub-icon">⭐</div>
           <div class="btn-hub-body">
             <div class="btn-hub-title">DAFTAR VIP</div>
-            <div class="btn-hub-desc">Prioritas Match Cepat • Bebas Pilih Jumlah Match • 5 Koin / Rp 1K</div>
+            <div class="btn-hub-desc">Prioritas Match Cepat • Bebas Pilih Jumlah Match</div>
           </div>
           <div class="btn-hub-tag tag-vip">PRIORITAS</div>
         </button>
@@ -904,7 +904,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
           <div class="btn-hub-icon">⚡</div>
           <div class="btn-hub-body">
             <div class="btn-hub-title">DAFTAR SROBOT</div>
-            <div class="btn-hub-desc">Potong Antrian Terdepan • Super Instan • 30 Koin / Rp 5K</div>
+            <div class="btn-hub-desc">Potong Antrian Terdepan • Super Instan • Bebas Pilih Jumlah Match</div>
           </div>
           <div class="btn-hub-tag tag-srobot">SUPER FAST</div>
         </button>
@@ -917,7 +917,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
   </div>
 
   <!-- ==================================================== -->
-  <!-- MODAL 5 LANGKAH: PENDAFTARAN VIP & SROBOT -->
+  <!-- MODAL PENDAFTARAN VIP & SROBOT -->
   <!-- ==================================================== -->
   <div id="modal-paid-reg" class="koth-modal-backdrop" onclick="if(event.target === this) closePaidModal()">
     <div class="koth-modal-box">
@@ -930,7 +930,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         <button type="button" class="koth-modal-close" onclick="closePaidModal()" title="Tutup">✕</button>
       </div>
 
-      <!-- STEP BREADCRUMBS (5 LANGKAH) -->
+      <!-- STEP BREADCRUMBS -->
       <div class="step-indicator-bar">
         <div class="step-crumb active" id="p-crumb-1">
           <span class="step-num">1</span>
@@ -942,15 +942,11 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         </div>
         <div class="step-crumb" id="p-crumb-3">
           <span class="step-num">3</span>
-          <span>Ulti</span>
+          <span>Match</span>
         </div>
         <div class="step-crumb" id="p-crumb-4">
           <span class="step-num">4</span>
-          <span>Match</span>
-        </div>
-        <div class="step-crumb" id="p-crumb-5">
-          <span class="step-num">5</span>
-          <span>Bayar</span>
+          <span>Konfirmasi</span>
         </div>
       </div>
 
@@ -978,14 +974,12 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
                 <div style="font-size: 24px; margin-bottom: 2px;">⭐</div>
                 <div style="font-weight: 900; color: #facc15; font-size: 1.02rem;">VIP</div>
                 <div style="font-size: 0.72rem; color: #cbd5e1; margin-top: 2px;">Prioritas Match Cepat</div>
-                <div style="font-size: 0.68rem; color: #fde047; margin-top: 4px; font-weight: 800;">5 Koin / Rp 1K per match</div>
               </div>
 
               <div class="tier-toggle-card tier-srobot" id="opt-tier-srobot" onclick="setPaidTier('SROBOT')">
                 <div style="font-size: 24px; margin-bottom: 2px;">⚡</div>
                 <div style="font-weight: 900; color: #c084fc; font-size: 1.02rem;">SROBOT</div>
                 <div style="font-size: 0.72rem; color: #cbd5e1; margin-top: 2px;">Potong Antrian Terdepan</div>
-                <div style="font-size: 0.68rem; color: #e9d5ff; margin-top: 4px; font-weight: 800;">30 Koin / Rp 5K per match</div>
               </div>
             </div>
           </div>
@@ -1014,7 +1008,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
               <span id="paid-selected-char-badge" style="color: #facc15; font-weight:800; font-size:0.75rem;"></span>
             </label>
             <input type="text" id="paid-char-search" class="form-control"
-              placeholder="🔍 Cari nama karakter atau ulti (misal: Sasuke, kilat, malam...)" autocomplete="off"
+              placeholder="🔍 Cari nama karakter..." autocomplete="off"
               oninput="filterPaidChars()">
           </div>
 
@@ -1023,18 +1017,17 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
           <!-- Grid Karakter A-Z -->
           <div class="char-grid-container" id="paid-char-grid"></div>
+          <div class="form-group">
+            <label class="form-label" for="paid-note-input">Catatan (opsional)</label>
+            <textarea id="paid-note-input" class="form-control" rows="2" maxlength="300" placeholder="Catatan untuk admin / overlay..."></textarea>
+          </div>
         </div>
 
-        <!-- LANGKAH 3: PILIH ULTI (JIKA LEBIH DARI 1) -->
+        <!-- LANGKAH 3: PILIH JUMLAH MATCH -->
         <div id="paid-step-3" class="step-panel" style="display: none;">
-          <div id="paid-slots-ulti-container"></div>
-        </div>
-
-        <!-- LANGKAH 4: PILIH JUMLAH MATCH -->
-        <div id="paid-step-4" class="step-panel" style="display: none;">
           <div class="form-group">
             <label class="form-label">
-              <span>4. Pilih Jumlah Match yang Diinginkan:</span>
+              <span>3. Pilih Jumlah Match yang Diinginkan:</span>
             </label>
             <div class="match-buttons-row">
               <button type="button" class="btn-match-count active" id="btn-pm-1" onclick="setPaidMatches(1)">1 Match</button>
@@ -1050,26 +1043,10 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
             </div>
           </div>
 
-          <!-- LIVE ESTIMASI BIAYA -->
-          <div class="price-display-card">
-            <div style="font-size: 0.74rem; font-weight: 800; color: #fde047; text-transform: uppercase; letter-spacing: 0.5px;">
-              ⚡ Estimasi Biaya Gift / Donasi
-            </div>
-            <div class="price-values-grid">
-              <div class="price-value-box">
-                <div style="font-size: 0.70rem; color: #94a3b8;">🪙 TikTok Live</div>
-                <div id="p-calc-coins" style="font-size: 1.15rem; font-weight: 900; color: #facc15;">5 Koin</div>
-              </div>
-              <div class="price-value-box">
-                <div style="font-size: 0.70rem; color: #94a3b8;">💳 SociaBuzz</div>
-                <div id="p-calc-rp" style="font-size: 1.15rem; font-weight: 900; color: #4ade80;">Rp 1.000</div>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <!-- LANGKAH 5: INFO JUMLAH PEMBAYARAN & KONFIRMASI -->
-        <div id="paid-step-5" class="step-panel" style="display: none;">
+        <!-- LANGKAH 4: KONFIRMASI PENDAFTARAN -->
+        <div id="paid-step-4" class="step-panel" style="display: none;">
           <!-- RINGKASAN DATA -->
           <div class="reg-summary-card">
             <div style="font-size:0.74rem; font-weight:900; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px;">Rincian Pendaftaran:</div>
@@ -1090,8 +1067,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
               <span class="summary-row-val" id="sum-paid-char">-</span>
             </div>
             <div class="summary-row">
-              <span class="summary-row-label">Ultimate Jutsu:</span>
-              <span class="summary-row-val" id="sum-paid-ulti" style="color: #facc15;">-</span>
+              <span class="summary-row-label">Catatan:</span>
+              <span class="summary-row-val" id="sum-paid-note">-</span>
             </div>
             <div class="summary-row">
               <span class="summary-row-label">Jumlah Match:</span>
@@ -1099,56 +1076,6 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
             </div>
           </div>
 
-          <!-- INFO PEMBAYARAN -->
-          <div class="price-display-card" style="margin-top: 2px;">
-            <div style="font-size: 0.78rem; font-weight: 900; color: #fde047; text-transform: uppercase;">
-              🪙 TOTAL BIAYA PEMBAYARAN
-            </div>
-            <div class="price-values-grid">
-              <div class="price-value-box">
-                <div style="font-size: 0.70rem; color: #94a3b8;">🪙 TikTok Live:</div>
-                <div id="final-coins-val" style="font-size: 1.25rem; font-weight: 900; color: #facc15;">5 Koin</div>
-              </div>
-              <div class="price-value-box">
-                <div style="font-size: 0.70rem; color: #94a3b8;">💳 SociaBuzz:</div>
-                <div id="final-rp-val" style="font-size: 1.25rem; font-weight: 900; color: #4ade80;">Rp 1.000</div>
-              </div>
-            </div>
-            <div style="font-size: 0.68rem; color: #cbd5e1; margin-top: 6px;">
-              *Pilih salah satu metode pembayaran (Gift TikTok ATAU Donasi SociaBuzz).
-            </div>
-          </div>
-
-          <!-- LINK BAYAR LANGSUNG -->
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            <a href="https://www.tiktok.com/@herzg1209/live" target="_blank" rel="noopener noreferrer" class="gift-action-link"
-              style="background: #000000; border: 1.5px solid #fe2c55; color: #ffffff;">
-              <span>🎁 Buka TikTok Live @herzg1209</span>
-              <span id="badge-gift-tt-coins" style="background: #fe2c55; color: #fff; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;">5 Koin</span>
-            </a>
-            <a href="https://sociabuzz.com/herz1209/tribe" target="_blank" rel="noopener noreferrer" class="gift-action-link"
-              style="background: #052e16; border: 1.5px solid #22c55e; color: #86efac;">
-              <span>💳 Bayar via SociaBuzz</span>
-              <span id="badge-gift-sb-rp" style="background: #22c55e; color: #000; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px;">Rp 1.000</span>
-            </a>
-          </div>
-
-          <!-- KONFIRMASI SUDAH / BELUM -->
-          <div style="background: rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px 12px;">
-            <div style="font-size:0.78rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">
-              Apakah kamu sudah mengirim Gift / Donasi?
-            </div>
-            <div style="display: flex; gap: 8px;">
-              <button type="button" id="btn-gift-ans-sudah" onclick="setGiftStatus('sudah')"
-                style="flex:1; background:rgba(34, 197, 94, 0.25); border:1px solid #22c55e; color:#86efac; font-weight:900; padding:8px; border-radius:6px; cursor:pointer;">
-                ✅ Sudah Kirim
-              </button>
-              <button type="button" id="btn-gift-ans-belum" onclick="setGiftStatus('belum')"
-                style="flex:1; background:rgba(239, 68, 68, 0.2); border:1px solid #ef4444; color:#fca5a5; font-weight:900; padding:8px; border-radius:6px; cursor:pointer;">
-                ❌ Belum
-              </button>
-            </div>
-          </div>
         </div>
 
       </div>
@@ -1168,7 +1095,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     </div>
   </div>
 
-  <!-- MODAL SUKSES PENDAFTARAN BERBAYAR -->
+  <!-- MODAL STATUS PEMBAYARAN SETELAH PENDAFTARAN -->
   <div id="modal-paid-success" class="koth-modal-backdrop" onclick="if(event.target === this) closePaidSuccessModal()">
     <div class="koth-modal-box" style="max-width: 440px; text-align: center; padding: 22px 18px;">
       <div style="font-size: 42px; margin-bottom: 6px;">⏳</div>
@@ -1197,14 +1124,58 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
           <span class="summary-row-val" id="suc-p-char">-</span>
         </div>
         <div class="summary-row">
-          <span class="summary-row-label">Ultimate:</span>
-          <span class="summary-row-val" id="suc-p-ulti" style="color: #facc15;">-</span>
+          <span class="summary-row-label">Catatan:</span>
+          <span class="summary-row-val" id="suc-p-note">-</span>
         </div>
         <div class="summary-row">
           <span class="summary-row-label">Jumlah Match:</span>
           <span class="summary-row-val" id="suc-p-match" style="color: #4ade80;">1 Match</span>
         </div>
       </div>
+
+      <div id="post-reg-payment-question" style="background: rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+        <div style="font-size:0.78rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">Total pembayaran yang perlu disiapkan:</div>
+        <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
+          <span id="suc-p-coins" style="color:#facc15; font-weight:900;">5 Koin TikTok</span>
+          <span id="suc-p-rupiah" style="color:#4ade80; font-weight:900;">atau Rp 1.000 via SociaBuzz</span>
+        </div>
+        <div style="font-size:0.78rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">Apakah kamu sudah membayar?</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" onclick="setPostRegistrationPaymentStatus(true)"
+            style="flex:1; background:rgba(34,197,94,0.25); border:1px solid #22c55e; color:#86efac; font-weight:900; padding:8px; border-radius:6px; cursor:pointer;">
+            ✅ Sudah Bayar
+          </button>
+          <button type="button" onclick="setPostRegistrationPaymentStatus(false)"
+            style="flex:1; background:rgba(239,68,68,0.2); border:1px solid #ef4444; color:#fca5a5; font-weight:900; padding:8px; border-radius:6px; cursor:pointer;">
+            ❌ Belum Bayar
+          </button>
+        </div>
+      </div>
+
+      <div id="post-reg-payment-methods" style="display:none; text-align:left; margin-bottom:12px;">
+        <div style="font-size:0.8rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">Pilih metode pembayaran:</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <a href="https://www.tiktok.com/@herzg1209/live" target="_blank" rel="noopener noreferrer" class="gift-action-link"
+            onclick="selectPostRegistrationPaymentMethod('tiktok')"
+            style="background:#000; border:1.5px solid #fe2c55; color:#fff;">
+            <span>🎁 Gift Koin di TikTok Live</span>
+            <span id="suc-p-coins-method" style="background:#fe2c55; color:#fff; font-size:0.72rem; padding:2px 6px; border-radius:4px;">5 Koin</span>
+          </a>
+          <a href="https://sociabuzz.com/herz1209/tribe" target="_blank" rel="noopener noreferrer" class="gift-action-link"
+            onclick="selectPostRegistrationPaymentMethod('sociabuzz')"
+            style="background:#052e16; border:1.5px solid #22c55e; color:#86efac;">
+            <span>💳 SociaBuzz</span>
+            <span id="suc-p-rupiah-method" style="background:#22c55e; color:#000; font-size:0.72rem; padding:2px 6px; border-radius:4px;">Rp 1.000</span>
+          </a>
+        </div>
+        <div id="post-reg-payment-method-selected" style="font-size:0.74rem; color:#cbd5e1; margin-top:8px; min-height:18px;"></div>
+        <button type="button" onclick="setPostRegistrationPaymentStatus(true)"
+          style="width:100%; margin-top:8px; background:rgba(34,197,94,0.25); border:1px solid #22c55e; color:#86efac; font-weight:900; padding:8px; border-radius:6px; cursor:pointer;">
+          ✅ Saya Sudah Membayar
+        </button>
+      </div>
+
+      <div id="post-reg-payment-done" style="display:none; font-size:0.78rem; color:#86efac; margin-bottom:12px; background:rgba(34,197,94,0.12); padding:9px 10px; border-radius:6px;"></div>
 
       <div style="font-size: 0.76rem; color: #fde047; margin-bottom: 16px; background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; line-height: 1.4;">
         ⚡ Host akan segera memverifikasi Gift / Donasi kamu dan memasukkan namamu ke antrian prioritas!
@@ -1223,6 +1194,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
   <script>
     // State & Sync
     let state = <?= $initialStateJson ?>;
+    const KOTH_STATIC_DEPLOY = false;
     let _lastServerJson = JSON.stringify(state);
     let cloudMqttClient = null;
     const LOCAL_CLIENT_ID = 'reg_vip_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
@@ -1243,19 +1215,23 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       return `${getAppBaseUrl()}api/state.php?room=${encodeURIComponent(streamKey)}`;
     }
 
+    function getRegistrationApiUrl() {
+      return `${getAppBaseUrl()}api/register.php?room=${encodeURIComponent(streamKey)}`;
+    }
+
     // Modal state
     let paidCurrentStep = 1;
     let paidSelectedTier = 'VIP';
     let paidSlots = [
-      { char: null, ulti: '' },
-      { char: null, ulti: '' },
-      { char: null, ulti: '' }
+      { char: null },
+      { char: null },
+      { char: null }
     ];
     let paidActiveSlot = 0;
     let paidTimCount = 3; // 2 or 3 for TIM mode
     let paidMatchCount = 1;
     let paidAlphaFilter = 'ALL';
-    let paidGiftSent = false;
+    let submittedPaidPlayerId = null;
 
     function getPaidActiveSlotCount() {
       const mode = (state.masterMode || '1v1').toUpperCase();
@@ -1280,18 +1256,18 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       paidCurrentStep = 1;
       paidSelectedTier = (tier === 'SROBOT' || tier === 'SB') ? 'SROBOT' : 'VIP';
       paidSlots = [
-        { char: null, ulti: '' },
-        { char: null, ulti: '' },
-        { char: null, ulti: '' }
+        { char: null },
+        { char: null },
+        { char: null }
       ];
       paidActiveSlot = 0;
       paidTimCount = 3;
       paidMatchCount = 1;
-      paidGiftSent = false;
 
       document.getElementById('paid-name-input').value = '';
       document.getElementById('paid-name-warning').style.display = 'none';
       document.getElementById('paid-char-search').value = '';
+      document.getElementById('paid-note-input').value = '';
       paidAlphaFilter = 'ALL';
 
       setPaidTier(paidSelectedTier);
@@ -1456,24 +1432,17 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       return { totalCoins, totalRp, totalRpFormatted };
     }
 
-    function updatePaidPriceDisplay() {
-      const activeMode = state.masterMode || '1v1';
+    function updatePaidPriceDisplay(mode = state.masterMode || '1v1') {
+      const activeMode = mode;
       const pr = calculatePaidPrice(paidSelectedTier, activeMode, paidMatchCount);
-
-      const calcCoins = document.getElementById('p-calc-coins');
-      const calcRp = document.getElementById('p-calc-rp');
-      if (calcCoins) calcCoins.innerText = `${pr.totalCoins} Koin`;
-      if (calcRp) calcRp.innerText = `Rp ${pr.totalRpFormatted}`;
-
-      const finalCoins = document.getElementById('final-coins-val');
-      const finalRp = document.getElementById('final-rp-val');
-      if (finalCoins) finalCoins.innerText = `${pr.totalCoins} Koin`;
-      if (finalRp) finalRp.innerText = `Rp ${pr.totalRpFormatted}`;
-
-      const badgeTt = document.getElementById('badge-gift-tt-coins');
-      const badgeSb = document.getElementById('badge-gift-sb-rp');
-      if (badgeTt) badgeTt.innerText = `${pr.totalCoins} Koin`;
-      if (badgeSb) badgeSb.innerText = `Rp ${pr.totalRpFormatted}`;
+      const coinsEl = document.getElementById('suc-p-coins');
+      const rupiahEl = document.getElementById('suc-p-rupiah');
+      const coinsMethodEl = document.getElementById('suc-p-coins-method');
+      const rupiahMethodEl = document.getElementById('suc-p-rupiah-method');
+      if (coinsEl) coinsEl.innerText = `${pr.totalCoins} Koin TikTok`;
+      if (rupiahEl) rupiahEl.innerText = `atau Rp ${pr.totalRpFormatted} via SociaBuzz`;
+      if (coinsMethodEl) coinsMethodEl.innerText = `${pr.totalCoins} Koin`;
+      if (rupiahMethodEl) rupiahMethodEl.innerText = `Rp ${pr.totalRpFormatted}`;
     }
 
     function goToPaidStep(step) {
@@ -1501,21 +1470,16 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
             return;
           }
         }
-        setupPaidStep3();
       }
 
       if (step === 4) {
-        updatePaidPriceDisplay();
-      }
-
-      if (step === 5) {
-        setupPaidStep5();
+        setupPaidStep4();
       }
 
       paidCurrentStep = step;
 
-      // Update breadcrumbs (5 langkah)
-      for (let i = 1; i <= 5; i++) {
+      // Update breadcrumbs
+      for (let i = 1; i <= 4; i++) {
         const crumb = document.getElementById(`p-crumb-${i}`);
         if (crumb) {
           crumb.classList.toggle('active', i === step);
@@ -1532,13 +1496,12 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
       btnPrev.style.display = (step > 1) ? 'inline-flex' : 'none';
 
-      if (step < 5) {
+      if (step < 4) {
         btnNext.style.display = 'inline-flex';
         btnSubmit.style.display = 'none';
         if (step === 1) btnNext.innerText = 'Lanjut: Pilih Karakter ➜';
-        else if (step === 2) btnNext.innerText = 'Lanjut: Pilih Ulti ➜';
-        else if (step === 3) btnNext.innerText = 'Lanjut: Jumlah Match ➜';
-        else if (step === 4) btnNext.innerText = 'Lanjut: Info Pembayaran ➜';
+        else if (step === 2) btnNext.innerText = 'Lanjut: Jumlah Match ➜';
+        else if (step === 3) btnNext.innerText = 'Lanjut: Konfirmasi ➜';
       } else {
         btnNext.style.display = 'none';
         btnSubmit.style.display = 'inline-flex';
@@ -1596,16 +1559,13 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
           const matchName = c.name.toLowerCase().includes(q) || (typeof normCharName === 'function' && normCharName(c.name).includes(normCharName(q)));
           const matchShort = c.short1v1 && c.short1v1.toLowerCase().includes(q);
           const matchTeam = c.shortTeam && c.shortTeam.toLowerCase().includes(q);
-          const matchedUlti = Array.isArray(c.ultis) ? c.ultis.find(u => u.toLowerCase().includes(q) || (typeof normCharName === 'function' && normCharName(u).includes(normCharName(q)))) : null;
-          c._matchedUlti = matchedUlti || null;
-          return matchName || matchShort || matchTeam || Boolean(matchedUlti);
+          return matchName || matchShort || matchTeam;
         });
       } else {
-        list.forEach(c => c._matchedUlti = null);
       }
 
       if (list.length === 0) {
-        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: #94a3b8; font-size: 0.85rem;">Tidak ada karakter atau jurus ulti yang cocok dengan "${escapeHtml(q)}".</div>`;
+        container.innerHTML = `<div style="grid-column: 1 / -1; padding: 20px; text-align: center; color: #94a3b8; font-size: 0.85rem;">Tidak ada karakter yang cocok dengan "${escapeHtml(q)}".</div>`;
         return;
       }
 
@@ -1615,19 +1575,12 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         const activeMode = (state.masterMode || '1v1').toUpperCase();
         const isTeamOrDuo = (activeMode === 'DUO' || activeMode === 'TIM' || activeMode === 'TRIO');
         const dupSlotIdx = isTeamOrDuo ? paidSlots.findIndex((s, idx) => idx !== paidActiveSlot && s.char && isSameBaseCharacter(s.char, c)) : -1;
-        const ultiCount = (c.ultis && c.ultis.length > 0) ? c.ultis.length : 1;
-        const safeUltiArg = c._matchedUlti ? escapeHtml(c._matchedUlti).replace(/'/g, "\\'") : '';
-        const matchTagHtml = c._matchedUlti ? `
-          <div style="font-size:0.68rem; font-weight:800; color:#facc15; background:rgba(234, 179, 8, 0.15); border:1px solid rgba(234, 179, 8, 0.35); padding:2px 6px; border-radius:4px; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="Ulti Cocok: ${escapeHtml(c._matchedUlti)}">
-            ⚡ ${escapeHtml(c._matchedUlti)}
-          </div>
-        ` : '';
 
         const banned = typeof isCharBanned === 'function' && isCharBanned(c);
         const isVipEx = !banned && (typeof isCharVipExclusive === 'function' && isCharVipExclusive(c));
 
         let cardClass = 'char-card-item';
-        let clickAttr = `onclick="selectPaidChar(${c.id}, '${safeUltiArg}')"`;
+        let clickAttr = `onclick="selectPaidChar(${c.id})"`;
         let statusBadgeHtml = '';
 
         if (banned) {
@@ -1655,10 +1608,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
         return `
           <div class="${cardClass}" ${clickAttr}>
-            <div class="char-card-name">${escapeHtml(c.name)}</div>
-            ${matchTagHtml}
+            <div class="char-card-name">${escapeHtml(c.short1v1 || c.name)}</div>
             <div class="char-card-meta">
-              <span class="char-ulti-badge">⚡ ${ultiCount} Ulti</span>
               ${metaRight}
             </div>
           </div>
@@ -1666,7 +1617,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       }).join('');
     }
 
-    function selectPaidChar(id, preselectedUlti = '') {
+    function selectPaidChar(id) {
       const c = NARUTO_CHARACTERS.find(x => x.id === id);
       if (!c) return;
       if (typeof isCharBanned === 'function' && isCharBanned(c)) {
@@ -1685,14 +1636,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         }
       }
 
-      let chosenUlti = preselectedUlti;
-      if (!chosenUlti && c.ultis && c.ultis.length > 0) {
-        chosenUlti = c.ultis[0];
-      }
-
       paidSlots[paidActiveSlot] = {
-        char: c,
-        ulti: chosenUlti
+        char: c
       };
 
       const count = getPaidActiveSlotCount();
@@ -1711,78 +1656,14 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       alert(`🚫 KARAKTER DIBANNED!\n\nKarakter "${charName}" berstatus BANNED dan tidak dapat dipilih untuk semua tier (Free, VIP, maupun Srobot).`);
     }
 
-    function setupPaidStep3() {
-      const container = document.getElementById('paid-slots-ulti-container');
-      if (!container) return;
-
-      const count = getPaidActiveSlotCount();
-      let html = '';
-
-      for (let i = 0; i < count; i++) {
-        const s = paidSlots[i];
-        if (!s || !s.char) continue;
-        const c = s.char;
-        const roleLabel = getPaidSlotLabel(i);
-        const ultis = c.ultis || [];
-
-        let ultiBody = '';
-        if (ultis.length > 1) {
-          if (!s.ulti || !ultis.includes(s.ulti)) {
-            s.ulti = ultis[0];
-          }
-          ultiBody = `
-            <div style="font-size: 0.76rem; color: #cbd5e1; margin-bottom: 6px;">Pilih Ultimate Jutsu:</div>
-            <div class="ulti-options-grid">
-              ${ultis.map(u => `
-                <div class="ulti-card-item ${u === s.ulti ? 'selected' : ''}" onclick="selectPaidSlotUlti(${i}, '${escapeHtml(u).replace(/'/g, "\\'")}')">
-                  <div class="ulti-card-name">
-                    <span>⚡</span>
-                    <span>${escapeHtml(u)}</span>
-                  </div>
-                  <span>${u === s.ulti ? '✅' : '⚪'}</span>
-                </div>
-              `).join('')}
-            </div>
-          `;
-        } else {
-          s.ulti = (ultis.length === 1) ? ultis[0] : c.name;
-          ultiBody = `
-            <div style="background: rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:8px 10px;">
-              <div style="font-size:0.72rem; color:#94a3b8;">Ultimate Bawaan:</div>
-              <div style="font-size:0.92rem; font-weight:800; color:#facc15; margin-top:2px;">⚡ ${escapeHtml(s.ulti)}</div>
-            </div>
-          `;
-        }
-
-        html += `
-          <div class="slot-ulti-card">
-            <div class="slot-ulti-header">
-              <span class="slot-ulti-tag">Slot ${i + 1} • ${escapeHtml(roleLabel)}</span>
-              <span class="slot-ulti-char-name">${escapeHtml(c.name)}</span>
-            </div>
-            ${ultiBody}
-          </div>
-        `;
-      }
-
-      container.innerHTML = html;
-    }
-
-    function selectPaidSlotUlti(slotIdx, u) {
-      if (paidSlots[slotIdx]) {
-        paidSlots[slotIdx].ulti = u;
-        setupPaidStep3();
-      }
-    }
-
-    function setupPaidStep5() {
+    function setupPaidStep4() {
       const nameVal = (document.getElementById('paid-name-input').value || '').trim();
       const mode = (state.masterMode || '1v1').toUpperCase();
       const count = getPaidActiveSlotCount();
       const activeSlots = paidSlots.slice(0, count);
 
-      const charString = activeSlots.map(s => s.char ? s.char.name : '-').join(' / ');
-      const ultiString = activeSlots.map(s => (s.ulti || (s.char ? s.char.name : '-'))).join(' / ');
+      const charString = activeSlots.map(s => s.char ? (s.char.short1v1 || s.char.name) : '-').join(' / ');
+      const note = (document.getElementById('paid-note-input').value || '').trim();
 
       const elMode = document.getElementById('sum-paid-mode');
       if (elMode) elMode.innerText = (mode === 'DUO' ? 'DUO' : (mode === 'TIM' || mode === 'TRIO' ? `TIM (${count} CHAR)` : '1v1'));
@@ -1790,24 +1671,78 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       document.getElementById('sum-paid-tier').innerText = paidSelectedTier;
       document.getElementById('sum-paid-name').innerText = nameVal;
       document.getElementById('sum-paid-char').innerText = charString;
-      document.getElementById('sum-paid-ulti').innerText = ultiString;
+      document.getElementById('sum-paid-note').innerText = note || '-';
       document.getElementById('sum-paid-matches').innerText = `${paidMatchCount} Match`;
 
-      updatePaidPriceDisplay();
     }
 
-    function setGiftStatus(status) {
-      paidGiftSent = (status === 'sudah');
-      const bSudah = document.getElementById('btn-gift-ans-sudah');
-      const bBelum = document.getElementById('btn-gift-ans-belum');
+    function getSubmittedPaidPlayer() {
+      if (!submittedPaidPlayerId || !Array.isArray(state.pendingApprovals)) return null;
+      return state.pendingApprovals.find(player => player.id === submittedPaidPlayerId) || null;
+    }
 
-      if (bSudah) {
-        bSudah.style.background = paidGiftSent ? '#22c55e' : 'rgba(34, 197, 94, 0.25)';
-        bSudah.style.color = paidGiftSent ? '#000000' : '#86efac';
+    async function setPostRegistrationPaymentStatus(isPaid) {
+      const player = getSubmittedPaidPlayer();
+      if (!player) {
+        alert('Data pendaftaran tidak ditemukan. Silakan hubungi admin.');
+        return;
       }
-      if (bBelum) {
-        bBelum.style.background = !paidGiftSent ? '#ef4444' : 'rgba(239, 68, 68, 0.2)';
-        bBelum.style.color = !paidGiftSent ? '#ffffff' : '#fca5a5';
+
+      const saved = await saveAndBroadcastState({
+        action: 'payment',
+        playerId: submittedPaidPlayerId,
+        paymentToken: submittedPaymentToken,
+        giftConfirmed: isPaid,
+        paymentMethod: isPaid ? player.paymentMethod : ''
+      });
+      if (!saved) {
+        alert('Status pembayaran gagal disimpan. Silakan coba kembali.');
+        return;
+      }
+
+      const question = document.getElementById('post-reg-payment-question');
+      const methods = document.getElementById('post-reg-payment-methods');
+      const done = document.getElementById('post-reg-payment-done');
+      if (question) question.style.display = 'none';
+      if (methods) methods.style.display = isPaid ? 'none' : 'block';
+      if (done) {
+        done.style.display = isPaid ? 'block' : 'none';
+        done.innerText = isPaid ? 'Status pembayaran dicatat: sudah bayar. Pendaftaran menunggu konfirmasi admin.' : '';
+      }
+      const selectedMethod = document.getElementById('post-reg-payment-method-selected');
+      if (selectedMethod) selectedMethod.innerText = '';
+    }
+
+    async function selectPostRegistrationPaymentMethod(method) {
+      const player = getSubmittedPaidPlayer();
+      if (!player) {
+        alert('Data pendaftaran tidak ditemukan. Silakan hubungi admin.');
+        return;
+      }
+      const methodLabels = {
+        tiktok: 'Gift Koin di TikTok Live',
+        sociabuzz: 'SociaBuzz'
+      };
+      if (!Object.prototype.hasOwnProperty.call(methodLabels, method)) {
+        alert('Metode pembayaran tidak valid.');
+        return;
+      }
+
+      const saved = await saveAndBroadcastState({
+        action: 'payment',
+        playerId: submittedPaidPlayerId,
+        paymentToken: submittedPaymentToken,
+        giftConfirmed: false,
+        paymentMethod: method
+      });
+      if (!saved) {
+        alert('Metode pembayaran gagal disimpan. Silakan coba kembali.');
+        return;
+      }
+
+      const selectedMethod = document.getElementById('post-reg-payment-method-selected');
+      if (selectedMethod) {
+        selectedMethod.innerText = `Metode dipilih: ${methodLabels[method]}. Setelah membayar, tekan tombol “Saya Sudah Membayar”.`;
       }
     }
 
@@ -1869,8 +1804,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
       const activeMode = state.masterMode || '1v1';
       const activeSlots = paidSlots.slice(0, count);
-      const fullChar = activeSlots.map(s => s.char.name).join(' / ');
-      const fullUlti = activeSlots.map(s => s.ulti || s.char.name).join(' / ');
+      const fullChar = activeSlots.map(s => s.char.short1v1 || s.char.name).join(' / ');
+      const note = (document.getElementById('paid-note-input').value || '').trim();
 
       // Ambil state terbaru
       if (window.location.protocol.startsWith('http')) {
@@ -1897,14 +1832,15 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         id: 'pnd_' + Date.now().toString(),
         name,
         char: fullChar,
-        ulti: fullUlti,
+        note,
         matchesLeft: paidMatchCount,
         ws: 0,
         type: paidSelectedTier,
         ticketMode: activeMode,
         registeredAt: Date.now(),
         status: 'PENDING',
-        giftConfirmed: paidGiftSent
+        giftConfirmed: false,
+        paymentMethod: ''
       };
 
       if (!Array.isArray(state.pendingApprovals)) state.pendingApprovals = [];
@@ -1913,17 +1849,29 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       if (!Array.isArray(state.registeredUsers)) state.registeredUsers = [];
       if (!state.registeredUsers.includes(name)) state.registeredUsers.push(name);
 
-      saveAndBroadcastState();
+      const saved = await saveAndBroadcastState({ action: 'register', player: newPlayer });
+      if (!saved) {
+        alert('Pendaftaran gagal disimpan. Silakan coba kembali.');
+        return;
+      }
+      if (saved.player && saved.player.id) newPlayer.id = saved.player.id;
+      submittedPaidPlayerId = newPlayer.id;
+      submittedPaymentToken = saved.paymentToken || '';
 
       closePaidModal();
 
       // Show success modal
+      updatePaidPriceDisplay(activeMode);
+      document.getElementById('post-reg-payment-question').style.display = 'block';
+      document.getElementById('post-reg-payment-methods').style.display = 'none';
+      document.getElementById('post-reg-payment-done').style.display = 'none';
+      document.getElementById('post-reg-payment-method-selected').innerText = '';
       document.getElementById('suc-p-name').innerText = name;
       document.getElementById('suc-p-tier').innerText = paidSelectedTier;
       const elSucMode = document.getElementById('suc-p-mode');
       if (elSucMode) elSucMode.innerText = (activeMode === 'DUO' ? 'DUO' : (activeMode === 'TIM' || activeMode === 'TRIO' ? `TIM (${count} CHAR)` : '1v1'));
       document.getElementById('suc-p-char').innerText = fullChar;
-      document.getElementById('suc-p-ulti').innerText = fullUlti;
+      document.getElementById('suc-p-note').innerText = note || '-';
       document.getElementById('suc-p-match').innerText = `${paidMatchCount} Match`;
       document.getElementById('modal-paid-success').style.display = 'flex';
     }
@@ -1934,7 +1882,10 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       if (!Array.isArray(st.queue)) st.queue = [];
       if (!Array.isArray(st.pendingApprovals)) st.pendingApprovals = [];
       if (!Array.isArray(st.registeredUsers)) st.registeredUsers = [];
-      if (!st.masterMode) st.masterMode = '1v1';
+      const masterMode = String(st.masterMode || '1v1').toUpperCase();
+      if (masterMode === 'DUO') st.masterMode = 'DUO';
+      else if (masterMode === 'TIM' || masterMode === 'TRIO') st.masterMode = 'TIM';
+      else st.masterMode = '1v1';
     }
 
     function checkDuplicatePlayer(name, st) {
@@ -1971,7 +1922,24 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       // safe no-op
     }
 
-    function saveAndBroadcastState() {
+    async function restoreStateAfterFailedRegistration() {
+      if (!KOTH_STATIC_DEPLOY) return;
+      try {
+        const response = await fetch(getStateApiUrl(), { cache: 'no-store' });
+        if (!response.ok) return;
+        state = await response.json();
+        sanitizeState(state);
+        _lastServerJson = JSON.stringify(state);
+        try { localStorage.setItem('koth_naruto_state', _lastServerJson); } catch (e) { }
+        renderHubMode();
+      } catch (error) {
+        console.error('Gagal memuat ulang state setelah request gagal:', error);
+      }
+    }
+
+    let submittedPaymentToken = '';
+
+    async function saveAndBroadcastState(publicAction = null) {
       state._clientId = LOCAL_CLIENT_ID;
       state._ts = Date.now();
       const stateJson = JSON.stringify(state);
@@ -1989,16 +1957,38 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
       if (window.location.protocol.startsWith('http')) {
         pendingSaves++;
-        fetch(getStateApiUrl(), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: stateJson
-        })
-          .catch(() => { })
-          .finally(() => { pendingSaves = Math.max(0, pendingSaves - 1); });
+        try {
+          const res = await fetch(KOTH_STATIC_DEPLOY && publicAction ? getRegistrationApiUrl() : getStateApiUrl(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(KOTH_STATIC_DEPLOY && publicAction
+              ? { ...publicAction, room: STREAM_KEY }
+              : state)
+          });
+          const responseData = await res.json();
+          if (!res.ok) throw new Error(responseData.error || `State API returned status ${res.status}`);
+          if (KOTH_STATIC_DEPLOY && publicAction && responseData.state) {
+            state = responseData.state;
+            sanitizeState(state);
+            _lastServerJson = JSON.stringify(state);
+            try { localStorage.setItem('koth_naruto_state', _lastServerJson); } catch (e) { }
+            if (kothSyncChannel) {
+              try { kothSyncChannel.postMessage({ type: 'KOTH_STATE_UPDATE', state, ts: Date.now(), clientId: LOCAL_CLIENT_ID }); } catch (e) { }
+            }
+          }
+          renderHubMode();
+          return responseData;
+        } catch (error) {
+          console.error('Gagal menyimpan state:', error);
+          await restoreStateAfterFailedRegistration();
+          return null;
+        } finally {
+          pendingSaves = Math.max(0, pendingSaves - 1);
+        }
       }
 
       renderHubMode();
+      return { status: 'ok' };
     }
 
     function renderHubMode() {

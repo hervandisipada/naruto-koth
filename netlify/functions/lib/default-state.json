@@ -1,0 +1,41 @@
+{
+  "p1": null,
+  "p2": null,
+  "queue": [],
+  "saved": [],
+  "pendingApprovals": [],
+  "freeHistory": {},
+  "freeLastReq": {},
+  "overlayListMode": "queue",
+  "announcement": "",
+  "customCharacters": [],
+  "masterMode": "1v1",
+  "arena1v1": { "p1": null, "p2": null },
+  "arenaDuo": { "p1": null, "p2": null },
+  "arenaTim": { "p1": null, "p2": null },
+  "topWsOverlay": { "1v1": true, "DUO": true, "TIM": true },
+  "topRecords": [
+    { "rank": 1, "name": "-", "char": "-", "ws": 0 },
+    { "rank": 2, "name": "-", "char": "-", "ws": 0 },
+    { "rank": 3, "name": "-", "char": "-", "ws": 0 }
+  ],
+  "topRecords1v1": [
+    { "rank": 1, "name": "-", "char": "-", "ws": 0 },
+    { "rank": 2, "name": "-", "char": "-", "ws": 0 },
+    { "rank": 3, "name": "-", "char": "-", "ws": 0 }
+  ],
+  "topRecordsDuo": [
+    { "rank": 1, "name": "-", "char": "-", "ws": 0 },
+    { "rank": 2, "name": "-", "char": "-", "ws": 0 },
+    { "rank": 3, "name": "-", "char": "-", "ws": 0 }
+  ],
+  "topRecordsTim": [
+    { "rank": 1, "name": "-", "char": "-", "ws": 0 },
+    { "rank": 2, "name": "-", "char": "-", "ws": 0 },
+    { "rank": 3, "name": "-", "char": "-", "ws": 0 }
+  ],
+  "topRecord": { "name": "-", "char": "-", "ws": 0 },
+  "tierStatus": { "SROBOT": "AKTIF", "VIP": "AKTIF", "FREE": "AKTIF" },
+  "vipConsecutiveCount": 0,
+  "registeredUsers": []
+}

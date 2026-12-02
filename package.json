@@ -1,0 +1,11 @@
+{
+  "name": "naruto-koth",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "python scripts/build_static.py"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}

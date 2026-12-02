@@ -1,61 +1,87 @@
-# Naruto Storm Connections - King of the Hill (KotH) Live Overlay
+# Naruto Storm Connections - King of the Hill
 
-Sistem Antrean & Overlay Interaktif untuk Live Streaming TikTok / YouTube / Twitch game **Naruto x Boruto Ultimate Ninja Storm Connections**.
+Aplikasi pendaftaran viewer, panel admin, dan live overlay untuk Naruto x Boruto Ultimate Ninja Storm Connections. Halaman publik dibangun menjadi HTML statis; Netlify Functions menangani request dan autentikasi, sementara Netlify Blobs menyimpan state bersama.
 
----
+## Langkah deploy ke Netlify melalui GitHub
 
-## 🚀 Cara Menjalankan Server Lokal (Disarankan Saat Live)
+### 1. Pastikan perubahan ada di GitHub
 
-1. Cukup klik ganda (double-click) file **`start.bat`**.
-2. Jendela server akan mendeteksi IP lokal komputer secara otomatis.
-3. Gunakan URL berikut:
-   - **🎬 Link Overlay untuk TikTok Live Studio (Browser Source):**  
-     `http://localhost:8000/overlay.html`
-   - **💻 Link Panel Admin (Buka di PC):**  
-     `http://localhost:8000`
-   - **📱 Link Panel Admin (Buka di Browser HP Anda):**  
-     `http://192.168.1.11:8000` *(atau IP yang tertera di jendela start.bat, pastikan HP dan PC berada di Wi-Fi yang sama)*
+Pastikan versi terbaru repository sudah di-push ke GitHub. Sebelum commit, periksa `git status` dan jangan commit PIN, secret, `api/config.local.php`, `.netlify/`, atau data pemain. Folder `dist/` adalah hasil build dan memang tidak perlu di-commit.
 
----
+`state.json` lokal diabaikan dan tidak diterbitkan karena Netlify hanya mem-publish `dist/`. Namun, jika file itu masih tracked oleh Git, file tetap ada di repository dan ikut di-checkout oleh Netlify. Untuk berhenti melacaknya tanpa menghapus salinan lokal, jalankan `git rm --cached state.json`, lalu commit perubahan tersebut.
 
-## ⚡ Fitur Utama & Aturan Pertandingan
+### 2. Hubungkan repository ke Netlify
 
-1. **Aturan King of the Hill (KotH)**:
-   - Pemain pemenang otomatis menjadi King di slot P1 untuk match berikutnya.
-   - P1 vs P2: Admin dapat memilih penantang dari antrean atau menukar posisi slot pemain kapan saja dengan tombol Swap (⇄).
+1. Masuk atau buat akun di [Netlify](https://app.netlify.com/).
+2. Pilih **Add new project / Add new site**, lalu pilih opsi untuk mengimpor project dari Git.
+3. Hubungkan akun GitHub jika diminta, lalu pilih repository `hervandisipada/naruto-koth`.
+4. Pilih branch yang akan dipakai untuk production (biasanya `main`).
+5. Biarkan Netlify membaca `netlify.toml`. Konfigurasi repository ini menggunakan:
+   - Build command: `npm run build`
+   - Publish directory: `dist`
+   - Functions directory: `netlify/functions`
+   - Node.js: versi 22
+6. Jika Netlify meminta konfirmasi build settings, isi nilai di atas, lalu lanjutkan membuat project.
 
-2. **Bonus Win Streak (WS 5x = +1 Tiket)**:
-   - Setiap kali pemain mencapai kelipatan 5x Win Streak (5x, 10x, 15x, dst), sistem otomatis memberikan **+1 Tiket Pertandingan** ke sisa tiket pemain.
-   - Pada Live Overlay akan muncul badge animasi **`🎁 +1 TIKET`**.
-   - Muncul notifikasi popup perayaan di Panel Admin.
+Netlify akan meng-install dependency dari `package.json`, membangun halaman HTML, lalu menerbitkan Functions. Tidak perlu mengunggah folder `dist/` secara manual.
 
-3. **Status Free Match & Fire Effect**:
-   - Pemain pemenang (King) yang memiliki WS $\ge 1$ bermain secara **FREE MATCH** (tiket tidak dipotong lagi di match ke-2 dan seterusnya selama mempertahankan tahta).
-   - Saat mencapai WS $\ge 3$, efek api menyala **`🔥 ON FIRE`** pada kartu King.
+### 3. Atur PIN dan secret admin
 
-4. **Kategori Antrean & Mode Tampilan Live**:
-   - **VIP**: Prioritas teratas (untuk donasi/gift mawar TikTok / Sociabuzz).
-   - **FREE**: Antrean biasa (FIFO).
-   - **SAVE**: Simpan data pemain yang sedang istirahat atau belum siap tanding.
-   - **Toggle Tampilan Live**: Admin dapat memilih menampilkan **Antrean Aktif** atau **Daftar Save** langsung ke layar live stream penonton.
+Sebelum atau sesudah deploy pertama, buka pengaturan project/site di Netlify, cari **Environment variables**, lalu tambahkan:
 
-5. **Pencarian Nama / Cek Slot Pemain**:
-   - Fitur pencarian instan untuk mengecek status pemain, posisi slot, karakter, dan sisa tiket saat penonton bertanya di live chat.
+| Nama | Nilai |
+| --- | --- |
+| `KOTH_ADMIN_PIN` | PIN awal berupa tepat 4 digit angka, misalnya PIN pilihan Anda |
+| `KOTH_ADMIN_SESSION_SECRET` | Secret acak minimal 32 karakter |
 
-6. **Refund / Tombol Turunkan (`↩️ Turunkan`)**:
-   - Tombol turunkan pemain mengembalikan sisa tiket dan mempertahankan Win Streak (WS) serta karakter pemain ke antrean/saved.
+Untuk membuat secret di PowerShell, jalankan di komputer sendiri:
 
-7. **Auto-Scroll Antrean Portrait 9:16**:
-   - Desain overlay portrait menyerupai layar HP dengan *smooth auto-scroll* jika jumlah antrean melebihi tinggi layar.
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 
----
+Salin hasilnya langsung ke environment variable Netlify. Jangan kirim PIN/secret lewat chat atau commit ke GitHub. Pilih semua deploy context yang akan digunakan (Production dan Deploy Previews bila diperlukan), simpan perubahan, lalu jalankan deploy ulang jika deploy sudah pernah dimulai. PIN juga bisa diganti setelah login lewat tombol **Ubah PIN** di panel admin.
 
-## 🛠️ Pengaturan di TikTok Live Studio
+### 4. Jalankan dan pantau deploy
 
-1. Buka TikTok Live Studio.
-2. Klik **Tambah Sumber (Add Source)** $\rightarrow$ **Tautan / Web (Browser Source)**.
-3. Masukkan URL: `http://localhost:8000/overlay.html`
-4. Atur Resolusi Portrait:
-   - **Lebar (Width):** `400`
-   - **Tinggi (Height):** `740` (atau `720` - `780`)
-5. Simpan dan letakkan overlay di pojok kanan bawah atau area kosong live stream Anda.
+1. Buka tab **Deploys** di Netlify dan tunggu status deploy menjadi **Published**.
+2. Jika gagal, buka deploy tersebut dan periksa **Deploy log**. Pastikan build menggunakan Node 22, Python 3 tersedia, dan `npm run build` selesai.
+3. URL awal biasanya berbentuk `https://nama-project-anda.netlify.app/`. URL ini menjadi alamat aplikasi.
+4. Untuk perubahan selanjutnya, push commit ke branch production yang terhubung; Netlify akan membangun dan deploy otomatis.
+
+Workflow FTP lama sudah dihapus. Tidak perlu membuat GitHub Actions deploy tambahan.
+
+### 5. Verifikasi halaman dan API
+
+Ganti `nama-project-anda` dengan nama situs Netlify Anda, lalu cek:
+
+- `https://nama-project-anda.netlify.app/` — formulir pendaftaran FREE
+- `https://nama-project-anda.netlify.app/vip.html` — pendaftaran VIP/SROBOT
+- `https://nama-project-anda.netlify.app/admin.html` — panel admin; masuk dengan `KOTH_ADMIN_PIN`
+- `https://nama-project-anda.netlify.app/overlay.html` — overlay untuk OBS/TikTok Live Studio
+- `https://nama-project-anda.netlify.app/.netlify/functions/state?room=hervandisipada` — harus menampilkan JSON state awal
+
+Setelah itu, lakukan satu pendaftaran uji dengan nama sementara. Pastikan data terlihat di admin dan overlay, lalu hapus data uji dari panel admin. Uji jalur VIP tanpa mengirim pembayaran sungguhan; pendaftaran VIP/SROBOT hanya masuk daftar persetujuan.
+
+### 6. Mulai live
+
+Gunakan URL `/overlay.html` sebagai Browser Source di OBS atau TikTok Live Studio. Bagikan URL root `/` untuk pendaftaran FREE dan `/vip.html` untuk VIP/SROBOT. State tersimpan di Netlify Blobs dan digunakan bersama oleh halaman viewer, admin, dan overlay.
+
+## Data dan batasan
+
+- Penyimpanan Netlify dimulai dengan state kosong. File lokal `state.json` tidak disalin ke deploy.
+- Netlify Blobs menggunakan kebijakan *last write wins* untuk beberapa penulisan bersamaan pada key yang sama. Implementasi ini cocok untuk penggunaan live dengan volume rendah; jika banyak viewer/admin melakukan perubahan secara serentak dan kehilangan update tidak dapat diterima, gunakan database transaksional.
+- `https://hervandisipada.github.io/naruto-koth/` adalah URL GitHub Pages dan tidak dapat dipakai sebagai alamat Netlify. Netlify memberi URL `*.netlify.app`; domain sendiri dapat dipasang bila Anda memilikinya.
+- GitHub Pages hanya dapat menyajikan file statis dan tidak menjalankan Functions atau menyimpan state bersama.
+
+## Menjalankan lokal (opsional)
+
+Gunakan Node.js, npm, dan Python 3:
+
+```text
+npm install
+npm run build
+npx netlify dev
+```
+
+Buka URL lokal yang ditampilkan Netlify CLI. Netlify Dev menyediakan routing Functions dan Blobs untuk pengujian lokal.

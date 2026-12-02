@@ -6836,29 +6836,127 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       URL.revokeObjectURL(url);
     }
 
-    function importDataBackup(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+    function normalizeImportedBackup(imported) {
+      if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
+        throw new Error('Format file backup tidak valid.');
+      }
 
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (imported && typeof imported === 'object') {
-            state = imported;
-            const allPlayers = [state.p1, state.p2, ...(state.queue || []), ...(state.saved || [])];
-            allPlayers.forEach(p => { if (p && p.char) registerCharacter(p.char); });
-            saveState();
-            alert("Data berhasil dipulihkan dari file backup!");
-          } else {
-            alert("Format file backup tidak valid!");
-          }
-        } catch (err) {
-          alert("Gagal membaca file backup: " + err.message);
+      const restored = { ...imported };
+      if (restored.masterMode === 'SOLO') restored.masterMode = '1v1';
+      if (restored.masterMode === 'TRIO') restored.masterMode = 'TIM';
+
+      const legacyMode = restored.masterMode === 'TIM'
+        ? restored.tim
+        : restored.masterMode === 'DUO'
+          ? restored.duo
+          : restored.solo;
+
+      if (legacyMode && typeof legacyMode === 'object' && !Array.isArray(legacyMode)) {
+        if (!Array.isArray(restored.queue) && Array.isArray(legacyMode.queue)) {
+          restored.queue = legacyMode.queue;
         }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
+        if (!Array.isArray(restored.saved) && Array.isArray(legacyMode.saved)) {
+          restored.saved = legacyMode.saved;
+        }
+        if (!restored.tierStatus && legacyMode.tierStatus) {
+          restored.tierStatus = legacyMode.tierStatus;
+        }
+        if (typeof restored.vipConsecutiveCount !== 'number' &&
+            typeof legacyMode.vipConsecutiveCount === 'number') {
+          restored.vipConsecutiveCount = legacyMode.vipConsecutiveCount;
+        }
+      }
+
+      if (!Array.isArray(restored.topRecords1v1) &&
+          restored.solo && Array.isArray(restored.solo.topRecords)) {
+        restored.topRecords1v1 = restored.solo.topRecords;
+      }
+      if (!Array.isArray(restored.topRecordsTim) &&
+          restored.tim && Array.isArray(restored.tim.topRecords)) {
+        restored.topRecordsTim = restored.tim.topRecords;
+      }
+      if (!Array.isArray(restored.topRecordsDuo) &&
+          restored.duo && Array.isArray(restored.duo.topRecords)) {
+        restored.topRecordsDuo = restored.duo.topRecords;
+      }
+
+      if (!restored.arena1v1 && restored.solo) {
+        restored.arena1v1 = { p1: restored.solo.p1 || null, p2: restored.solo.p2 || null };
+      }
+      if (!restored.arenaTim && restored.tim) {
+        restored.arenaTim = { p1: restored.tim.p1 || null, p2: restored.tim.p2 || null };
+      }
+      if (!Array.isArray(restored.queue)) restored.queue = [];
+      if (!Array.isArray(restored.saved)) restored.saved = [];
+      return restored;
+    }
+
+    async function importDataBackup(event) {
+      const input = event.target;
+      const file = input.files[0];
+      if (!file) return;
+      if (!confirm('Restore ini akan mengganti seluruh state di database yang sedang dibuka. Lanjutkan?')) {
+        input.value = '';
+        return;
+      }
+
+      let savePending = false;
+      try {
+        const imported = JSON.parse(await file.text());
+        const restored = normalizeImportedBackup(imported);
+        sanitizeState(restored);
+        restored._clientId = LOCAL_CLIENT_ID;
+        restored._ts = Date.now();
+        const stateJson = JSON.stringify(restored);
+
+        await stateSaveQueue;
+        pendingSaves++;
+        savePending = true;
+        lastLocalSaveAt = restored._ts;
+        const response = await fetch(getStateApiUrl(), {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: stateJson
+        });
+        const responseData = await response.json();
+        if (!response.ok) {
+          throw new Error(responseData.error || `State API returned HTTP ${response.status}`);
+        }
+        if (responseData.status !== 'ok') {
+          throw new Error(responseData.error || 'Server tidak mengonfirmasi penyimpanan.');
+        }
+
+        if (Number.isFinite(Number(responseData.version))) {
+          restored._version = Number(responseData.version);
+        }
+        state = restored;
+        lastSavedStateJson = JSON.stringify(state);
+        try {
+          localStorage.setItem('koth_naruto_state', lastSavedStateJson);
+        } catch (storageError) {
+          console.warn('Local state cache update failed:', storageError);
+        }
+        if (kothSyncChannel) {
+          try {
+            kothSyncChannel.postMessage({
+              type: 'KOTH_STATE_UPDATE',
+              state,
+              ts: state._ts,
+              clientId: LOCAL_CLIENT_ID
+            });
+          } catch (syncError) {
+            console.warn('Local state broadcast failed:', syncError);
+          }
+        }
+        renderAll();
+        alert('Data berhasil dipulihkan dan tersimpan di database.');
+      } catch (err) {
+        alert('Restore gagal: ' + err.message);
+      } finally {
+        if (savePending) pendingSaves = Math.max(0, pendingSaves - 1);
+        input.value = '';
+      }
     }
 
     // Modal Character Editor

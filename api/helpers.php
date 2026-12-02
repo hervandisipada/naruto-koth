@@ -276,6 +276,16 @@ function syncUsersRows(PDO $pdo, string $roomKey, array $state): void
         }
     }
 
+    $existingStmt = $pdo->prepare('SELECT username FROM koth_users WHERE room_key = ?');
+    $existingStmt->execute([$roomKey]);
+    $deleteStmt = $pdo->prepare('DELETE FROM koth_users WHERE room_key = ? AND username = ?');
+    foreach ($existingStmt->fetchAll(PDO::FETCH_COLUMN) as $existingName) {
+        $key = mb_strtolower((string) $existingName, 'UTF-8');
+        if (!isset($usersMap[$key])) {
+            $deleteStmt->execute([$roomKey, $existingName]);
+        }
+    }
+
     if (!$usersMap) {
         return;
     }
@@ -337,7 +347,26 @@ function syncTopRecordsRows(PDO $pdo, string $roomKey, array $state): void
 
 function syncCustomCharsRows(PDO $pdo, string $roomKey, array $state): void
 {
-    if (empty($state['customCharacters']) || !is_array($state['customCharacters'])) {
+    $characters = [];
+    if (isset($state['customCharacters']) && is_array($state['customCharacters'])) {
+        foreach ($state['customCharacters'] as $charName) {
+            $clean = trim((string) $charName);
+            if ($clean !== '') {
+                $characters[mb_strtolower($clean, 'UTF-8')] = substr($clean, 0, 120);
+            }
+        }
+    }
+
+    $existingStmt = $pdo->prepare('SELECT char_name FROM koth_custom_characters WHERE room_key = ?');
+    $existingStmt->execute([$roomKey]);
+    $deleteStmt = $pdo->prepare('DELETE FROM koth_custom_characters WHERE room_key = ? AND char_name = ?');
+    foreach ($existingStmt->fetchAll(PDO::FETCH_COLUMN) as $existingName) {
+        if (!isset($characters[mb_strtolower((string) $existingName, 'UTF-8')])) {
+            $deleteStmt->execute([$roomKey, $existingName]);
+        }
+    }
+
+    if (!$characters) {
         return;
     }
 
@@ -345,11 +374,8 @@ function syncCustomCharsRows(PDO $pdo, string $roomKey, array $state): void
         'INSERT IGNORE INTO koth_custom_characters (room_key, char_name) VALUES (?, ?)'
     );
 
-    foreach ($state['customCharacters'] as $charName) {
-        $clean = trim((string) $charName);
-        if ($clean !== '') {
-            $stmt->execute([$roomKey, substr($clean, 0, 120)]);
-        }
+    foreach ($characters as $charName) {
+        $stmt->execute([$roomKey, $charName]);
     }
 }
 

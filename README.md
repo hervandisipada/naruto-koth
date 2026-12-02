@@ -74,6 +74,17 @@ Gunakan URL `/overlay.html` sebagai Browser Source di OBS atau TikTok Live Studi
 - `https://hervandisipada.github.io/naruto-koth/` adalah URL GitHub Pages dan tidak dapat dipakai sebagai alamat Netlify. Netlify memberi URL `*.netlify.app`; domain sendiri dapat dipasang bila Anda memilikinya.
 - GitHub Pages hanya dapat menyajikan file statis dan tidak menjalankan Functions atau menyimpan state bersama.
 
+## Memulihkan snapshot database JSON
+
+Panel **Backup & Restore** dapat memulihkan snapshot state JSON ke database yang sedang dipakai. Restore mengganti seluruh state untuk room tersebut, jadi buat backup terlebih dahulu dan pastikan memilih file yang benar. File lama dengan data `solo`/`tim` bersarang akan dinormalisasi saat restore.
+
+Untuk memakai snapshot yang sama di dua tempat:
+
+1. Perbarui kode lokal dan deploy versi terbaru ke Netlify.
+2. Di panel lokal (`http://localhost/naruto-koth/admin.php`), login, pilih **Restore Backup**, lalu pilih file JSON.
+3. Di panel Netlify (`https://nama-project-anda.netlify.app/admin.html`), login dengan PIN admin yang sudah berlaku, lalu restore file JSON yang sama.
+4. Pastikan data pendaftar, arena, dan daftar simpan tampil benar di masing-masing panel. Restore lokal menulis ke MySQL lokal; restore Netlify menulis ke Netlify Blobs.
+
 ## Menjalankan lokal (opsional)
 
 Gunakan Node.js, npm, dan Python 3:

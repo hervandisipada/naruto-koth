@@ -7491,14 +7491,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         btnContainer.innerHTML = `
           ${arenaSection}
 
-          <!-- Ganti Karakter, Nama & Match -->
+          <!-- Nama & Match -->
           <div class="action-group-box">
-            <div class="action-group-title">🥋 DATA KARAKTER & MATCH</div>
+            <div class="action-group-title">✏️ DATA PEMAIN & MATCH</div>
             <div style="display:flex; flex-direction:column; gap:6px;">
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-                <button type="button" class="btn btn-sm btn-blue" style="padding:8px; font-weight:800; font-size:0.82rem;" onclick="handleActionEditChar('${player.id}', '${listType}')">
-                  🥋 Ganti Karakter
-                </button>
+              <div>
                 <button type="button" class="btn btn-sm" style="background:#334155; color:#fff; padding:8px; font-weight:800; font-size:0.82rem;" onclick="handleActionEditPlayerName('${player.id}', '${listType}')">
                   ✏️ Edit Nama Pemain
                 </button>
@@ -7598,11 +7595,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function handleActionMoveSavedToQueue(playerId) {
       moveSavedToQueue(playerId);
       closePlayerActionModal();
-    }
-
-    function handleActionEditChar(playerId, listType) {
-      closePlayerActionModal();
-      openEditPlayerCharModal(playerId, listType);
     }
 
     function handleActionEditPlayerName(playerId, listType) {

@@ -1615,6 +1615,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         type: 'FREE',
         ticketMode: activeMode,
         registeredAt: Date.now(),
+        queueEnteredAt: Date.now(),
         status: 'APPROVED'
       };
 
@@ -1654,6 +1655,21 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (masterMode === 'DUO') st.masterMode = 'DUO';
       else if (masterMode === 'TIM' || masterMode === 'TRIO') st.masterMode = 'TIM';
       else st.masterMode = '1v1';
+      if (!st.vipConsecutiveByMode || typeof st.vipConsecutiveByMode !== 'object') {
+        st.vipConsecutiveByMode = {};
+      }
+      const activeQueueMode = st.masterMode;
+      if (!Object.prototype.hasOwnProperty.call(st.vipConsecutiveByMode, activeQueueMode)) {
+        const legacyStreak = Number(st.vipConsecutiveCount);
+        st.vipConsecutiveByMode[activeQueueMode] = Number.isFinite(legacyStreak)
+          ? Math.max(0, Math.min(3, legacyStreak))
+          : 0;
+      }
+      ['1v1', 'DUO', 'TIM'].forEach(mode => {
+        const streak = Number(st.vipConsecutiveByMode[mode]);
+        st.vipConsecutiveByMode[mode] = Number.isFinite(streak) ? Math.max(0, Math.min(3, streak)) : 0;
+      });
+      st.vipConsecutiveCount = st.vipConsecutiveByMode[activeQueueMode];
     }
 
     function checkDuplicatePlayer(name, st) {
@@ -1760,10 +1776,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       // Aturan Revisi: Semua VIP yang sudah mendaftar SEBELUM Free pertama HARUS tetap di depan Free tersebut!
       // (Pemain Free yang baru mendaftar tidak boleh menyalip pemain VIP yang sudah lama mengantre)
       const firstFree = freePlayers[0];
-      const firstFreeTime = (firstFree && typeof firstFree.registeredAt === 'number') ? firstFree.registeredAt : Infinity;
+      const getEntryTime = player => {
+        const value = Number(player && (player.queueEnteredAt || player.registeredAt));
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      };
+      const firstFreeTime = getEntryTime(firstFree) || Infinity;
 
       // 1. Masukkan semua VIP yang mendaftar sebelum Free pertama
-      while (vIdx < vipPlayers.length && (vipPlayers[vIdx].registeredAt || 0) <= firstFreeTime) {
+      while (vIdx < vipPlayers.length && getEntryTime(vipPlayers[vIdx]) <= firstFreeTime) {
         result.push(vipPlayers[vIdx++]);
       }
 
@@ -1797,23 +1817,29 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     function sortQueue(st) {
       if (!st || !Array.isArray(st.queue)) return;
-      const fastPlayers = [];
-      const vipPlayers = [];
-      const freePlayers = [];
-
-      st.queue.forEach(p => {
-        const t = (p.type || '').toUpperCase();
-        if (t === 'SROBOT' || t === 'SB' || t === 'FAST' || t === 'VVIP') fastPlayers.push(p);
-        else if (t === 'VIP') vipPlayers.push(p);
-        else freePlayers.push(p);
-      });
-
-      if (freePlayers.length === 0) {
-        st.vipConsecutiveCount = 0;
+      if (!st.vipConsecutiveByMode || typeof st.vipConsecutiveByMode !== 'object') {
+        st.vipConsecutiveByMode = {};
       }
-
-      const interleaved = interleaveVipFree(vipPlayers, freePlayers, st.vipConsecutiveCount || 0);
-      st.queue = [...fastPlayers, ...interleaved];
+      const normalizeMode = player => {
+        const mode = String(player && player.ticketMode || '1v1').toUpperCase();
+        if (mode === 'DUO') return 'DUO';
+        if (mode === 'TIM' || mode === 'TRIO') return 'TIM';
+        return '1v1';
+      };
+      const ordered = [];
+      ['1v1', 'DUO', 'TIM'].forEach(mode => {
+        const modePlayers = st.queue.filter(player => normalizeMode(player) === mode);
+        const fastPlayers = modePlayers.filter(player => ['SROBOT', 'SB', 'FAST', 'VVIP'].includes(String(player.type || '').toUpperCase()));
+        const vipPlayers = modePlayers.filter(player => String(player.type || '').toUpperCase() === 'VIP');
+        const freePlayers = modePlayers.filter(player => !['SROBOT', 'SB', 'FAST', 'VVIP', 'VIP'].includes(String(player.type || '').toUpperCase()));
+        if (!Object.prototype.hasOwnProperty.call(st.vipConsecutiveByMode, mode)) {
+          st.vipConsecutiveByMode[mode] = mode === st.masterMode ? Number(st.vipConsecutiveCount) || 0 : 0;
+        }
+        if (freePlayers.length === 0) st.vipConsecutiveByMode[mode] = 0;
+        ordered.push(...fastPlayers, ...interleaveVipFree(vipPlayers, freePlayers, st.vipConsecutiveByMode[mode]));
+      });
+      st.queue = ordered;
+      st.vipConsecutiveCount = st.vipConsecutiveByMode[st.masterMode] || 0;
     }
 
     function syncActiveModeToArena() {

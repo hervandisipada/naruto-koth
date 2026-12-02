@@ -1168,6 +1168,10 @@ include __DIR__ . '/includes/sidebar.php';
       return 'AKTIF';
     }
 
+    function isTierClosed(status) {
+      return ['CLOSED', 'PENUH', 'TUTUP'].includes(String(status || '').toUpperCase());
+    }
+
     function getStatusCls(status) {
       if (status === 'CLOSED' || status === 'PENUH') return 'closed';
       return 'open';
@@ -1320,10 +1324,14 @@ include __DIR__ . '/includes/sidebar.php';
       // Aturan Revisi: Semua VIP yang sudah mendaftar SEBELUM Free pertama HARUS tetap di depan Free tersebut!
       // (Pemain Free yang baru mendaftar tidak boleh menyalip pemain VIP yang sudah lama mengantre)
       const firstFree = freeList[0];
-      const firstFreeTime = (firstFree && typeof firstFree.registeredAt === 'number') ? firstFree.registeredAt : Infinity;
+      const getEntryTime = player => {
+        const value = Number(player && (player.queueEnteredAt || player.registeredAt));
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      };
+      const firstFreeTime = getEntryTime(firstFree) || Infinity;
 
       // 1. Masukkan semua VIP yang mendaftar sebelum Free pertama
-      while (vIdx < vipList.length && (vipList[vIdx].registeredAt || 0) <= firstFreeTime) {
+      while (vIdx < vipList.length && getEntryTime(vipList[vIdx]) <= firstFreeTime) {
         result.push(vipList[vIdx++]);
       }
 
@@ -1660,7 +1668,11 @@ include __DIR__ . '/includes/sidebar.php';
 
         // Show only players registered for the selected arena mode.
         const fastPlayers = [];
-        const vipFreePlayers = [];
+        const vipPlayers = [];
+        const freePlayers = [];
+        const currentStreak = state.vipConsecutiveByMode && Number.isFinite(Number(state.vipConsecutiveByMode[queueMode]))
+          ? Number(state.vipConsecutiveByMode[queueMode])
+          : Number(state.vipConsecutiveCount) || 0;
 
         (state.queue || []).forEach(p => {
           const playerMode = String(p.ticketMode || '1v1').toUpperCase();
@@ -1668,10 +1680,12 @@ include __DIR__ . '/includes/sidebar.php';
           if (normalizedPlayerMode !== queueMode) return;
           const pTier = getTierLabel(p.type);
           if (pTier === 'SB') fastPlayers.push(p);
-          else vipFreePlayers.push(p);
+          else if (pTier === 'VIP') vipPlayers.push(p);
+          else freePlayers.push(p);
         });
 
-        const qList = [...fastPlayers, ...vipFreePlayers];
+        const interleavedVipFree = interleaveVipFree(vipPlayers, freePlayers, currentStreak);
+        const qList = [...fastPlayers, ...interleavedVipFree];
 
         qTotal.innerText = `${qList.length} Pemain`;
 
@@ -1683,8 +1697,8 @@ include __DIR__ . '/includes/sidebar.php';
 
           // 1. Section SROBOT (SB)
           const rawStatusFast = (state.tierStatus && (state.tierStatus['SROBOT'] || state.tierStatus['SROBOT++'] || state.tierStatus['FAST'] || state.tierStatus['VVIP'])) || 'AKTIF';
-          const statusFastLabel = getStatusLabel(rawStatusFast);
-          const statusClassFast = getStatusCls(rawStatusFast);
+          const fastClosed = isTierClosed(rawStatusFast);
+          const statusClassFast = fastClosed ? 'closed' : '';
 
           const fastSec = document.createElement('div');
           fastSec.className = 'tier-section fast';
@@ -1692,7 +1706,7 @@ include __DIR__ . '/includes/sidebar.php';
             <div class="tier-header fast">
               <div style="display:flex; align-items:center; gap:6px;">
                 <span>SROBOT</span>
-                <span class="tier-status-tag ${statusClassFast}">${statusFastLabel}</span>
+              ${fastClosed ? `<span class="tier-status-tag ${statusClassFast}">TUTUP</span>` : ''}
                 <span>(${fastPlayers.length})</span>
               </div>
               <span class="th-ticket">MATCH</span>
@@ -1729,60 +1743,58 @@ include __DIR__ . '/includes/sidebar.php';
           }
           qContainer.appendChild(fastSec);
 
-          // 2. Section VIP & FREE
-          const vipFreeSec = document.createElement('div');
-          vipFreeSec.className = 'tier-section vipfree';
-
-          const rawStatusVip = (state.tierStatus && state.tierStatus['VIP']) || 'AKTIF';
-          const rawStatusFree = (state.tierStatus && state.tierStatus['FREE']) || 'AKTIF';
-          const statusVipLabel = getStatusLabel(rawStatusVip);
-          const statusFreeLabel = getStatusLabel(rawStatusFree);
-          const statusClassVip = getStatusCls(rawStatusVip);
-          const statusClassFree = getStatusCls(rawStatusFree);
-
-          vipFreeSec.innerHTML = `
-            <div class="tier-header vipfree">
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span>VIP & FREE</span>
-                <span class="tier-status-tag ${statusClassVip}">VIP: ${statusVipLabel}</span>
-                <span class="tier-status-tag ${statusClassFree}">FREE: ${statusFreeLabel}</span>
-                <span>(${vipFreePlayers.length})</span>
+          const appendTierSection = (tier, players) => {
+            const tierSection = document.createElement('div');
+            tierSection.className = `tier-section ${tier.toLowerCase()}`;
+            const rawStatus = (state.tierStatus && state.tierStatus[tier]) || 'AKTIF';
+            const isClosed = tier === 'VIP' && isTierClosed(rawStatus);
+            const statusTag = isClosed ? '<span class="tier-status-tag closed">TUTUP</span>' : '';
+            tierSection.innerHTML = `
+              <div class="tier-header ${tier.toLowerCase()}">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span>${tier}</span>
+                  ${statusTag}
+                  <span>(${players.length})</span>
+                </div>
+                <span class="th-ticket">MATCH</span>
               </div>
-              <span class="th-ticket">MATCH</span>
-            </div>
-          `;
+            `;
 
-          if (vipFreePlayers.length === 0) {
-            const emptyDiv = document.createElement('div');
-            emptyDiv.className = 'tier-empty';
-            emptyDiv.innerText = '(Kosong)';
-            vipFreeSec.appendChild(emptyDiv);
-          } else {
-            vipFreePlayers.forEach(p => {
-              globalIdx++;
-              const pTierLabel = getTierLabel(p.type);
-              const rowCls = getTierCls(p.type);
-              const row = document.createElement('div');
-              row.className = `queue-row ${rowCls}`;
-              row.innerHTML = `
-                <div class="q-left">
-                  <div class="q-text-wrap">
-                    <span class="q-idx">#${globalIdx}</span>
-                    <span class="q-name">${escapeHtml(p.name)}</span>
-                    <span class="q-sep">|</span>
-                    <span class="q-char">${escapeHtml(formatPlayerChar(p))}</span>
-                    ${getPlayerNoteText(p) ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(getPlayerNoteText(p))}</span>` : ''}
+            if (players.length === 0) {
+              const emptyDiv = document.createElement('div');
+              emptyDiv.className = 'tier-empty';
+              emptyDiv.innerText = '(Kosong)';
+              tierSection.appendChild(emptyDiv);
+            } else {
+              players.forEach(p => {
+                const queuePosition = qList.findIndex(item => String(item.id) === String(p.id)) + 1;
+                const pTierLabel = getTierLabel(p.type);
+                const rowCls = getTierCls(p.type);
+                const row = document.createElement('div');
+                row.className = `queue-row ${rowCls}`;
+                row.innerHTML = `
+                  <div class="q-left">
+                    <div class="q-text-wrap">
+                      <span class="q-idx">#${queuePosition}</span>
+                      <span class="q-name">${escapeHtml(p.name)}</span>
+                      <span class="q-sep">|</span>
+                      <span class="q-char">${escapeHtml(formatPlayerChar(p))}</span>
+                      ${getPlayerNoteText(p) ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(getPlayerNoteText(p))}</span>` : ''}
+                    </div>
                   </div>
-                </div>
-                <div class="q-right">
-                  <span class="q-badge ${rowCls}">${pTierLabel}</span>
-                  <span class="q-ticket">${p.matchesLeft}</span>
-                </div>
-              `;
-              vipFreeSec.appendChild(row);
-            });
-          }
-          qContainer.appendChild(vipFreeSec);
+                  <div class="q-right">
+                    <span class="q-badge ${rowCls}">${pTierLabel}</span>
+                    <span class="q-ticket">${p.matchesLeft}</span>
+                  </div>
+                `;
+                tierSection.appendChild(row);
+              });
+            }
+            qContainer.appendChild(tierSection);
+          };
+
+          appendTierSection('VIP', interleavedVipFree.filter(p => getTierLabel(p.type) === 'VIP'));
+          appendTierSection('FREE', interleavedVipFree.filter(p => getTierLabel(p.type) === 'FREE'));
         }
       }
 

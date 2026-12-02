@@ -246,6 +246,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
       const player = state.pendingApprovals.splice(idx, 1)[0];
       player.status = 'APPROVED';
+      player.queueEnteredAt = Date.now();
       if (!Array.isArray(state.queue)) state.queue = [];
       state.queue.push(player);
       sortQueue();
@@ -275,6 +276,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (!Array.isArray(state.queue)) state.queue = [];
       state.pendingApprovals.forEach(p => {
         p.status = 'APPROVED';
+        p.queueEnteredAt = Date.now();
         state.queue.push(p);
       });
       state.pendingApprovals = [];
@@ -565,6 +567,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           state.pendingApprovals.splice(idx, 1);
         }
         player.status = 'APPROVED';
+        player.queueEnteredAt = Date.now();
         if (!Array.isArray(state.queue)) state.queue = [];
         state.queue.push(player);
         sortQueue();
@@ -4008,6 +4011,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       else cleanMode = '1v1';
 
       state.masterMode = cleanMode;
+      state.vipConsecutiveCount = getVipStreak(cleanMode);
 
       // 2. Muat pemain arena khusus mode yang dipilih
       syncArenaToActiveMode();
@@ -4936,6 +4940,26 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         changed = true;
       }
 
+      if (!st.vipConsecutiveByMode || typeof st.vipConsecutiveByMode !== 'object') {
+        st.vipConsecutiveByMode = {};
+        changed = true;
+      }
+      const activeQueueMode = getQueueMode({ ticketMode: st.masterMode || '1v1' });
+      if (!Object.prototype.hasOwnProperty.call(st.vipConsecutiveByMode, activeQueueMode)) {
+        const legacyStreak = Number(st.vipConsecutiveCount);
+        st.vipConsecutiveByMode[activeQueueMode] = Number.isFinite(legacyStreak)
+          ? Math.max(0, Math.min(3, legacyStreak))
+          : 0;
+        changed = true;
+      }
+      ['1v1', 'DUO', 'TIM'].forEach(mode => {
+        const streak = Number(st.vipConsecutiveByMode[mode]);
+        const normalized = Number.isFinite(streak) ? Math.max(0, Math.min(3, streak)) : 0;
+        if (st.vipConsecutiveByMode[mode] !== normalized) {
+          st.vipConsecutiveByMode[mode] = normalized;
+          changed = true;
+        }
+      });
       if (typeof st.vipConsecutiveCount !== 'number' || isNaN(st.vipConsecutiveCount) || st.vipConsecutiveCount < 0) {
         st.vipConsecutiveCount = 0;
         changed = true;
@@ -4943,6 +4967,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         st.vipConsecutiveCount = 3;
         changed = true;
       }
+      st.vipConsecutiveCount = st.vipConsecutiveByMode[activeQueueMode];
 
       return changed;
     }
@@ -5338,6 +5363,32 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     // Rank Tier Prioritas: SROBOT (1) -> VIP (2) -> FREE (3)
     const tierRank = { 'SROBOT': 1, 'SB': 1, 'SROBOT++': 1, 'FAST': 1, 'VVIP': 1, 'VIP': 2, 'FREE': 3 };
 
+    function getVipStreak(mode = getActiveModeQueueMode()) {
+      const cleanMode = getQueueMode({ ticketMode: mode });
+      const byMode = state.vipConsecutiveByMode;
+      if (byMode && Object.prototype.hasOwnProperty.call(byMode, cleanMode)) {
+        return Math.max(0, Math.min(3, Number(byMode[cleanMode]) || 0));
+      }
+      return cleanMode === getActiveModeQueueMode()
+        ? Math.max(0, Math.min(3, Number(state.vipConsecutiveCount) || 0))
+        : 0;
+    }
+
+    function setVipStreak(count, mode = getActiveModeQueueMode()) {
+      const cleanMode = getQueueMode({ ticketMode: mode });
+      if (!state.vipConsecutiveByMode || typeof state.vipConsecutiveByMode !== 'object') {
+        state.vipConsecutiveByMode = {};
+      }
+      const value = Math.max(0, Math.min(3, Number(count) || 0));
+      state.vipConsecutiveByMode[cleanMode] = value;
+      if (cleanMode === getActiveModeQueueMode()) state.vipConsecutiveCount = value;
+    }
+
+    function getQueueEntryTime(player) {
+      const value = Number(player && (player.queueEnteredAt || player.registeredAt));
+      return Number.isFinite(value) && value > 0 ? value : 0;
+    }
+
     // Helper Interleave Aturan Mutlak: Maksimal 3x VIP naik arena -> 1x FREE -> 3x VIP dst
     function interleaveVipFree(vipList, freeList, currentVipStreak = 0) {
       if (!Array.isArray(vipList) || vipList.length === 0) return [...(freeList || [])];
@@ -5350,10 +5401,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       // Aturan Revisi: Semua VIP yang sudah mendaftar SEBELUM Free pertama HARUS tetap di depan Free tersebut!
       // (Pemain Free yang baru mendaftar tidak boleh menyalip pemain VIP yang sudah lama mengantre)
       const firstFree = freeList[0];
-      const firstFreeTime = (firstFree && typeof firstFree.registeredAt === 'number') ? firstFree.registeredAt : Infinity;
+      const firstFreeTime = getQueueEntryTime(firstFree) || Infinity;
 
       // 1. Masukkan semua VIP yang mendaftar sebelum Free pertama
-      while (vIdx < vipList.length && (vipList[vIdx].registeredAt || 0) <= firstFreeTime) {
+      while (vIdx < vipList.length && getQueueEntryTime(vipList[vIdx]) <= firstFreeTime) {
         result.push(vipList[vIdx++]);
       }
 
@@ -5387,23 +5438,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     function sortQueue() {
       if (!Array.isArray(state.queue)) state.queue = [];
-      const fastPlayers = [];
-      const vipPlayers = [];
-      const freePlayers = [];
-
-      state.queue.forEach(p => {
-        const pTier = getTierLabel(p.type);
-        if (pTier === 'SB') fastPlayers.push(p);
-        else if (pTier === 'VIP') vipPlayers.push(p);
-        else freePlayers.push(p);
+      const queue = state.queue.slice();
+      const ordered = [];
+      ['1v1', 'DUO', 'TIM'].forEach(mode => {
+        const modePlayers = queue.filter(player => getQueueMode(player) === mode);
+        const fastPlayers = modePlayers.filter(player => getTierLabel(player.type) === 'SB');
+        const vipPlayers = modePlayers.filter(player => getTierLabel(player.type) === 'VIP');
+        const freePlayers = modePlayers.filter(player => getTierLabel(player.type) === 'FREE');
+        if (freePlayers.length === 0) setVipStreak(0, mode);
+        ordered.push(...fastPlayers, ...interleaveVipFree(vipPlayers, freePlayers, getVipStreak(mode)));
       });
-
-      if (freePlayers.length === 0) {
-        state.vipConsecutiveCount = 0;
-      }
-
-      const interleaved = interleaveVipFree(vipPlayers, freePlayers, state.vipConsecutiveCount || 0);
-      state.queue = [...fastPlayers, ...interleaved];
+      state.queue = ordered;
     }
 
     function getQueueMode(player) {
@@ -5423,6 +5468,19 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function getActiveModeQueue() {
       const mode = getActiveModeQueueMode();
       return (Array.isArray(state.queue) ? state.queue : []).filter(player => getQueueMode(player) === mode);
+    }
+
+    function updateVipStreakAfterAssignment(player) {
+      const mode = getQueueMode(player);
+      const tier = getTierLabel(player && player.type);
+      if (tier === 'FREE') {
+        setVipStreak(0, mode);
+      } else if (tier === 'VIP') {
+        const hasFreeWaiting = getActiveModeQueue().some(item =>
+          getQueueMode(item) === mode && getTierLabel(item.type) === 'FREE'
+        );
+        setVipStreak(hasFreeWaiting ? getVipStreak(mode) + 1 : 0, mode);
+      }
     }
 
     function sortSaved() {
@@ -5465,6 +5523,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           player.type = 'FREE';
         }
         delete player.savedAt;
+        player.queueEnteredAt = Date.now();
         state.queue.push(player);
         sortQueue();
         saveState();
@@ -5516,10 +5575,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (!player) return;
 
       const pTier = getTierLabel(player.type);
+      const playerMode = listType === 'queue' ? getQueueMode(player) : null;
 
-      const fastList = list.filter(p => getTierLabel(p.type) === 'SB');
-      const vipList = list.filter(p => getTierLabel(p.type) === 'VIP');
-      const freeList = list.filter(p => getTierLabel(p.type) === 'FREE');
+      const sameQueue = p => listType !== 'queue' || getQueueMode(p) === playerMode;
+      const fastList = list.filter(p => sameQueue(p) && getTierLabel(p.type) === 'SB');
+      const vipList = list.filter(p => sameQueue(p) && getTierLabel(p.type) === 'VIP');
+      const freeList = list.filter(p => sameQueue(p) && getTierLabel(p.type) === 'FREE');
 
       let targetList = (pTier === 'SB') ? fastList : ((pTier === 'VIP') ? vipList : freeList);
       const curIdx = targetList.findIndex(p => String(p.id) === String(id));
@@ -5535,8 +5596,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       targetList.splice(newPosInTier - 1, 0, player);
 
       if (listType === 'queue') {
-        const interleaved = interleaveVipFree(vipList, freeList, state.vipConsecutiveCount || 0);
-        state.queue = [...fastList, ...interleaved];
+        const reorderedTier = targetList.slice();
+        let nextIdx = 0;
+        state.queue = state.queue.map(item => {
+          if (getQueueMode(item) === playerMode && getTierLabel(item.type) === pTier) {
+            return reorderedTier[nextIdx++];
+          }
+          return item;
+        });
+        sortQueue();
       } else {
         state.saved = [...fastList, ...vipList, ...freeList];
       }
@@ -6538,6 +6606,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         state.saved.push(newPlayer);
         sortSaved();
       } else {
+        newPlayer.queueEnteredAt = Date.now();
         if (!Array.isArray(state.queue)) state.queue = [];
         state.queue.push(newPlayer);
         sortQueue();
@@ -6721,19 +6790,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         alert(`Pemain ini bukan antrean mode ${state.masterMode || '1v1'}.`);
         return;
       }
+      const nextPlayer = getActiveModeQueue()[0];
+      if (!nextPlayer || String(nextPlayer.id) !== String(playerCandidate.id)) {
+        alert(`Urutan antrean harus diikuti. Pemain berikutnya adalah [ ${nextPlayer ? nextPlayer.name : '-'} ].`);
+        return;
+      }
       const pTier = getTierLabel(playerCandidate.type);
 
       // Validasi Kesesuaian Tiket dengan Mode Arena Aktif
-      const curMode = state.masterMode || '1v1';
-
-      // Validasi Aturan Mutlak: Maksimal 3x VIP berturut-turut, lalu 1x FREE
-      const hasFreeInQueue = getActiveModeQueue().some(p => getTierLabel(p.type) === 'FREE');
-      if (pTier === 'VIP' && (state.vipConsecutiveCount || 0) >= 3 && hasFreeInQueue) {
-        if (!confirm(`⚠️ ATURAN MUTLAK:\nSudah 3x pemain VIP naik ke arena berturut-turut!\nGiliran saat ini seharusnya adalah pemain FREE (1x).\n\nTetap paksa naikkan [ ${playerCandidate.name} ] (VIP)?`)) {
-          return;
-        }
-      }
-
       if (!confirm(`Naikkan [ ${playerCandidate.name} ] (${pTier}, ${playerCandidate.matchesLeft} match) ke arena ${targetSlot.toUpperCase()}?`)) {
         return;
       }
@@ -6743,17 +6807,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       player.matchesLeft = Math.max(0, player.matchesLeft - 1);
       player.ws = (player.ws !== undefined && player.ws !== null) ? player.ws : 0;
 
-      // Update Aturan Mutlak Hitungan Naik Arena:
-      const hasFreeAfterPromotion = getActiveModeQueue().some(p => getTierLabel(p.type) === 'FREE');
-      if (pTier === 'VIP') {
-        if (hasFreeAfterPromotion) {
-          state.vipConsecutiveCount = Math.min(3, (state.vipConsecutiveCount || 0) + 1);
-        } else {
-          state.vipConsecutiveCount = 0; // Jika tidak ada FREE di antrean, reset ke 0 agar saat FREE baru daftar, dia tetap dapat jatah setelah 3x VIP (nomor 4)
-        }
-      } else if (pTier === 'FREE') {
-        state.vipConsecutiveCount = 0; // Reset ke 0 karena FREE sudah naik!
-      }
+      updateVipStreakAfterAssignment(player);
 
       if (targetSlot === 'p1') {
         state.p1 = player;
@@ -6789,11 +6843,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         // PENTING: BUKAN KALAH! player.ws dan player.char TIDAK DIRESET!
         // Diturunkan admin -> otomatis masuk ke urutan terakhir sesuai tier-nya
         const pTier = getTierLabel(player.type);
-        if (pTier === 'VIP' && (state.vipConsecutiveCount || 0) > 0) {
-          state.vipConsecutiveCount -= 1;
+        const mode = getQueueMode(player);
+        if (pTier === 'VIP' && getVipStreak(mode) > 0) {
+          setVipStreak(getVipStreak(mode) - 1, mode);
         } else if (pTier === 'FREE') {
-          state.vipConsecutiveCount = 3;
+          setVipStreak(3, mode);
         }
+        player.queueEnteredAt = Date.now();
         state.queue.push(player);
         sortQueue();
         if (slot === 'p1') state.p1 = null;
@@ -6803,12 +6859,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function promptSetVipStreak() {
-      const cur = state.vipConsecutiveCount || 0;
+      const cur = getVipStreak();
       const val = prompt("Atur giliran VIP berturut-turut saat ini (0 - 3):\n0 = Giliran 3x VIP baru dimulai\n1 = Sudah 1x VIP naik (sisa 2x VIP)\n2 = Sudah 2x VIP naik (sisa 1x VIP)\n3 = Sudah 3x VIP naik (Giliran 1x FREE berikutnya)", cur);
       if (val !== null) {
         const num = parseInt(val);
         if (!isNaN(num) && num >= 0 && num <= 3) {
-          state.vipConsecutiveCount = num;
+          setVipStreak(num);
           sortQueue();
           saveState();
         }
@@ -6902,6 +6958,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const playerIndex = state.queue.findIndex(player => String(player.id) === String(firstPlayer.id));
         state.p1 = state.queue.splice(playerIndex, 1)[0];
         state.p1.matchesLeft = Math.max(0, state.p1.matchesLeft - 1);
+        updateVipStreakAfterAssignment(state.p1);
         changed = true;
       }
       // P1/P2 penantang TIDAK DI-AUTOFILL! Admin yang memilih siapa penantang berikutnya agar aman jika penonton sudah leave live.
@@ -6946,6 +7003,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
         if (backToQueue) {
           delete loser.savedAt;
+          loser.queueEnteredAt = Date.now();
           state.queue.push(loser);
           sortQueue();
         } else {
@@ -6976,7 +7034,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (confirm(`Kosongkan arena pertandingan untuk mode [ ${curMode} ]? Pemain di arena mode ini akan dikosongkan.`)) {
         state.p1 = null;
         state.p2 = null;
-        state.vipConsecutiveCount = 0;
+        setVipStreak(0);
         syncActiveModeToArena();
         sortQueue();
         saveState();
@@ -6991,7 +7049,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const activeIds = new Set(activeQueue.map(player => String(player.id)));
         state.queue = state.queue.filter(player => !activeIds.has(String(player.id)));
         if (!getActiveModeQueue().some(player => ['VIP', 'FREE'].includes(getTierLabel(player.type)))) {
-          state.vipConsecutiveCount = 0;
+          setVipStreak(0);
         }
         saveState();
       }
@@ -8401,14 +8459,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       container.innerHTML = '';
 
       const fastPlayers = [];
-      const vipFreePlayers = [];
+      const vipPlayers = [];
+      const freePlayers = [];
 
       activeQueue.forEach((p, idx) => {
         const pTier = getTierLabel(p.type);
         if (pTier === 'SB') {
           fastPlayers.push({ player: p, globalIdx: idx + 1, originalIdx: state.queue.indexOf(p) });
+        } else if (pTier === 'VIP') {
+          vipPlayers.push({ player: p, globalIdx: idx + 1, originalIdx: state.queue.indexOf(p) });
         } else {
-          vipFreePlayers.push({ player: p, globalIdx: idx + 1, originalIdx: state.queue.indexOf(p) });
+          freePlayers.push({ player: p, globalIdx: idx + 1, originalIdx: state.queue.indexOf(p) });
         }
       });
 
@@ -8426,11 +8487,16 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           isFast: true
         },
         {
-          key: 'VIPFREE',
-          label: 'VIP & FREE',
-          cls: 'vipfree',
-          players: vipFreePlayers,
-          isFast: false
+          key: 'VIP',
+          label: 'VIP',
+          cls: 'vip',
+          players: vipPlayers
+        },
+        {
+          key: 'FREE',
+          label: 'FREE',
+          cls: 'free',
+          players: freePlayers
         }
       ];
 
@@ -8439,7 +8505,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         tierSec.className = `tier-section ${sec.cls}`;
 
         let headerControls = '';
-        if (sec.isFast) {
+        if (sec.key === 'SROBOT') {
           const rawStatusFast = (state.tierStatus && (state.tierStatus['SROBOT'] || state.tierStatus['SROBOT++'] || state.tierStatus['FAST'] || state.tierStatus['VVIP'])) || 'AKTIF';
           const statusFastLabel = getStatusLabel(rawStatusFast);
           const statusClass = getStatusCls(rawStatusFast);
@@ -8451,19 +8517,27 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             </div>
             <span>${sec.players.length}</span>
           `;
-        } else {
+        } else if (sec.key === 'VIP') {
           const rawStatusVip = (state.tierStatus && state.tierStatus['VIP']) || 'AKTIF';
-          const rawStatusFree = (state.tierStatus && state.tierStatus['FREE']) || 'AKTIF';
           const statusVipLabel = getStatusLabel(rawStatusVip);
-          const statusFreeLabel = getStatusLabel(rawStatusFree);
-          const scVip = getStatusCls(rawStatusVip);
-          const scFree = getStatusCls(rawStatusFree);
-          const streakText = (state.vipConsecutiveCount >= 3) ? '🔴 Giliran: 1x FREE' : `🟢 VIP: ${state.vipConsecutiveCount || 0}/3`;
+          const statusVipClass = getStatusCls(rawStatusVip);
+          const streak = getVipStreak();
+          const streakText = streak >= 3 ? '🔴 Giliran: 1x FREE' : `🟢 VIP: ${streak}/3`;
           headerControls = `
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
               <span>${sec.label}</span>
-              <button class="tier-status-btn open" onclick="promptSetVipStreak()" title="Atur/Reset Giliran VIP/FREE (Klik untuk ubah)">${streakText}</button>
-              <button class="tier-status-btn ${scVip}" onclick="toggleTierStatus('VIP')" title="Klik status VIP">VIP: ${statusVipLabel}</button>
+              <button class="tier-status-btn open" onclick="promptSetVipStreak()" title="Atur/Reset Giliran VIP/FREE">${streakText}</button>
+              <button class="tier-status-btn ${statusVipClass}" onclick="toggleTierStatus('VIP')" title="Klik status VIP">VIP: ${statusVipLabel}</button>
+            </div>
+            <span>${sec.players.length}</span>
+          `;
+        } else {
+          const rawStatusFree = (state.tierStatus && state.tierStatus['FREE']) || 'AKTIF';
+          const statusFreeLabel = getStatusLabel(rawStatusFree);
+          const scFree = getStatusCls(rawStatusFree);
+          headerControls = `
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span>${sec.label}</span>
               <button class="tier-status-btn ${scFree}" onclick="toggleTierStatus('FREE')" title="Klik status FREE">FREE: ${statusFreeLabel}</button>
             </div>
             <span>${sec.players.length}</span>
@@ -8839,15 +8913,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const fastPlayers = [];
         const vipPlayers = [];
         const freePlayers = [];
+        const activeMode = getActiveModeQueueMode();
 
         (state.queue || []).forEach(p => {
+          if (getQueueMode(p) !== activeMode) return;
           const pTier = getTierLabel(p.type);
           if (pTier === 'SB') fastPlayers.push(p);
           else if (pTier === 'VIP') vipPlayers.push(p);
           else freePlayers.push(p);
         });
 
-        const interleavedVipFree = interleaveVipFree(vipPlayers, freePlayers, state.vipConsecutiveCount || 0);
+        const interleavedVipFree = interleaveVipFree(vipPlayers, freePlayers, getVipStreak(activeMode));
         const qList = [...fastPlayers, ...interleavedVipFree];
 
         if (qList.length === 0) {
@@ -8861,8 +8937,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             tierSection.className = 'tier-section fast';
 
             const rawStatusFast = (state.tierStatus && (state.tierStatus['SROBOT'] || state.tierStatus['SROBOT++'] || state.tierStatus['FAST'] || state.tierStatus['VVIP'])) || 'AKTIF';
-            const statusFastLabel = getStatusLabel(rawStatusFast);
-            const statusClassFast = getStatusCls(rawStatusFast);
+            const fastClosed = ['CLOSED', 'PENUH', 'TUTUP'].includes(String(rawStatusFast).toUpperCase());
 
             const tierHeader = document.createElement('div');
             tierHeader.className = 'tier-header fast';
@@ -8870,7 +8945,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             tierHeader.innerHTML = `
               <div style="display:flex; align-items:center; gap:6px;">
                 <span>SROBOT</span>
-                <span class="tier-status-tag ${statusClassFast}">${statusFastLabel}</span>
+                ${fastClosed ? '<span class="tier-status-tag closed">TUTUP</span>' : ''}
                 <span>(${fastPlayers.length})</span>
               </div>
               <span style="letter-spacing:0.8px;">MATCH</span>
@@ -8893,31 +8968,33 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             qContainer.appendChild(tierSection);
           }
 
-          // 2. VIP & FREE Section
-          if (interleavedVipFree.length > 0) {
+          const appendOverlayTier = (tier, players) => {
+            if (players.length === 0) return;
             const tierSection = document.createElement('div');
-            tierSection.className = 'tier-section vipfree';
-
+            tierSection.className = `tier-section ${tier.toLowerCase()}`;
+            const rawStatus = (state.tierStatus && state.tierStatus[tier]) || 'AKTIF';
+            const isClosed = tier === 'VIP' && ['CLOSED', 'PENUH', 'TUTUP'].includes(String(rawStatus).toUpperCase());
             const tierHeader = document.createElement('div');
-            tierHeader.className = 'tier-header vipfree';
+            tierHeader.className = `tier-header ${tier.toLowerCase()}`;
             tierHeader.style.cssText = 'margin-top:6px; margin-bottom:3px; padding:3px 8px; font-size:0.78rem; font-weight:900;';
             tierHeader.innerHTML = `
               <div style="display:flex; align-items:center; gap:6px;">
-                <span>VIP & FREE</span>
-                <span>(${interleavedVipFree.length})</span>
+                <span>${tier}</span>
+                ${isClosed ? '<span class="tier-status-tag closed">TUTUP</span>' : ''}
+                <span>(${players.length})</span>
               </div>
               <span style="letter-spacing:0.8px;">MATCH</span>
             `;
             tierSection.appendChild(tierHeader);
 
-            interleavedVipFree.slice(0, 4).forEach(p => {
-              globalIdx++;
+            players.slice(0, 4).forEach(p => {
+              const queuePosition = qList.findIndex(item => String(item.id) === String(p.id)) + 1;
               const pTierLabel = getTierLabel(p.type);
               const itemCls = getTierCls(p.type);
               const qEl = document.createElement('div');
               qEl.className = 'overlay-qitem';
               qEl.innerHTML = `
-                <span style="font-weight:700;">#${globalIdx} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);"> ${escapeHtml(formatPlayerChar(p))}</span>${getPlayerNoteText(p) ? ` | <span style="font-weight:400; color:var(--c-slate); white-space:pre-wrap; overflow-wrap:anywhere;">📝 ${escapeHtml(getPlayerNoteText(p))}</span>` : ''}</span>
+                <span style="font-weight:700;">#${queuePosition} ${escapeHtml(p.name)} | <span style="font-weight:400; color:var(--c-slate);">${escapeHtml(formatPlayerChar(p))}</span>${getPlayerNoteText(p) ? ` | <span style="font-weight:400; color:var(--c-slate); white-space:pre-wrap; overflow-wrap:anywhere;">📝 ${escapeHtml(getPlayerNoteText(p))}</span>` : ''}</span>
                 <span style="display:flex; gap:6px; align-items:center;">
                   <span class="badge badge-${itemCls}">${pTierLabel}</span>
                   <span style="font-size:0.85rem; font-weight:900; color:var(--c-white); background:rgba(255,255,255,0.12); padding:1px 6px; border-radius:3px; border:1px solid var(--c-slate); min-width:28px; text-align:center;">${p.matchesLeft}</span>
@@ -8926,7 +9003,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
               tierSection.appendChild(qEl);
             });
             qContainer.appendChild(tierSection);
-          }
+          };
+
+          appendOverlayTier('VIP', interleavedVipFree.filter(p => getTierLabel(p.type) === 'VIP'));
+          appendOverlayTier('FREE', interleavedVipFree.filter(p => getTierLabel(p.type) === 'FREE'));
         }
       }
 

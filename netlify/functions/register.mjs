@@ -167,6 +167,7 @@ async function registerPlayer(room, body) {
     type: tier,
     ticketMode,
     registeredAt: now,
+    queueEnteredAt: now,
     status: tier === "FREE" ? "APPROVED" : "PENDING",
   };
 

@@ -1212,7 +1212,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       let list = ALPHABETICAL_CHARS.slice();
       if (freeAlphaFilter !== 'ALL') {
-        list = list.filter(c => c.name.toUpperCase().startsWith(freeAlphaFilter));
+        list = list.filter(c => (c.short1v1 || c.name).toUpperCase().startsWith(freeAlphaFilter));
       }
       if (q) {
         list = list.filter(c => {

@@ -15,7 +15,7 @@ try {
 $scriptName = $_SERVER['SCRIPT_NAME'] ?? '/vip.php';
 $appDir = rtrim(dirname($scriptName), '/\\');
 $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
-$urlTier = isset($_GET['tier']) ? strtoupper(trim((string)$_GET['tier'])) : '';
+$urlTier = isset($_GET['tier']) ? strtoupper(trim((string) $_GET['tier'])) : '';
 if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
   $urlTier = '';
 }
@@ -81,6 +81,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       overflow: hidden;
       white-space: nowrap;
     }
+
     .ticker-label {
       color: #f59e0b;
       font-weight: 900;
@@ -88,11 +89,13 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       letter-spacing: 0.5px;
       flex-shrink: 0;
     }
+
     .ticker-marquee-wrap {
       flex: 1;
       overflow: hidden;
       white-space: nowrap;
     }
+
     .ticker-content {
       color: #ffffff;
       font-weight: 700;
@@ -148,6 +151,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       color: #e2e8f0;
       margin: 0 auto;
     }
+
     .hub-mode-pill b {
       color: #facc15;
     }
@@ -174,10 +178,12 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       text-align: left;
       user-select: none;
     }
+
     .btn-hub-option:hover {
       transform: translateY(-2px);
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
     }
+
     .btn-hub-option:active {
       transform: translateY(0);
     }
@@ -187,6 +193,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       border-color: #eab308;
       color: #ffffff;
     }
+
     .btn-hub-option.opt-vip:hover {
       background: linear-gradient(135deg, rgba(234, 179, 8, 0.28), rgba(202, 138, 4, 0.16));
       border-color: #fde047;
@@ -197,6 +204,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       border-color: #a855f7;
       color: #ffffff;
     }
+
     .btn-hub-option.opt-srobot:hover {
       background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(147, 51, 234, 0.2));
       border-color: #c084fc;
@@ -207,21 +215,25 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       flex-shrink: 0;
       line-height: 1;
     }
+
     .btn-hub-body {
       flex: 1;
       min-width: 0;
     }
+
     .btn-hub-title {
       font-size: 1.12rem;
       font-weight: 900;
       letter-spacing: 0.5px;
       margin-bottom: 3px;
     }
+
     .btn-hub-desc {
       font-size: 0.76rem;
       color: var(--c-light);
       opacity: 0.9;
     }
+
     .btn-hub-tag {
       font-size: 0.70rem;
       font-weight: 900;
@@ -231,10 +243,12 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       flex-shrink: 0;
       text-transform: uppercase;
     }
+
     .btn-hub-tag.tag-vip {
       background: #eab308;
       color: #422006;
     }
+
     .btn-hub-tag.tag-srobot {
       background: #a855f7;
       color: #ffffff;
@@ -254,6 +268,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       padding: 12px;
       overflow-y: auto;
     }
+
     .koth-modal-box {
       background: #1e2530;
       border: 1px solid rgba(255, 255, 255, 0.18);
@@ -267,9 +282,17 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       max-height: 92vh;
       animation: modalZoomIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
+
     @keyframes modalZoomIn {
-      from { opacity: 0; transform: scale(0.94); }
-      to { opacity: 1; transform: scale(1); }
+      from {
+        opacity: 0;
+        transform: scale(0.94);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
     }
 
     .koth-modal-header {
@@ -280,6 +303,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       justify-content: space-between;
       align-items: center;
     }
+
     .koth-modal-title {
       font-size: 1.05rem;
       font-weight: 900;
@@ -289,6 +313,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       align-items: center;
       gap: 8px;
     }
+
     .koth-modal-close {
       background: transparent;
       border: none;
@@ -300,6 +325,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       border-radius: 6px;
       transition: all 0.15s ease;
     }
+
     .koth-modal-close:hover {
       color: #ffffff;
       background: rgba(255, 255, 255, 0.1);
@@ -317,11 +343,13 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       gap: 6px;
       flex-wrap: wrap;
     }
+
     .hub-footer-link a {
       color: #4ade80;
       font-weight: 800;
       text-decoration: underline;
     }
+
     .btn-note-toggle {
       background: transparent;
       border: 1px dashed rgba(255, 255, 255, 0.22);
@@ -336,6 +364,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       transition: all 0.15s ease;
       width: 100%;
     }
+
     .btn-note-toggle:hover {
       border-color: rgba(255, 255, 255, 0.4);
       color: #ffffff;
@@ -367,6 +396,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       flex-direction: column;
       gap: 6px;
     }
+
     .form-label {
       font-size: 0.82rem;
       font-weight: 800;
@@ -374,6 +404,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       display: flex;
       justify-content: space-between;
     }
+
     .form-control {
       width: 100%;
       background: rgba(0, 0, 0, 0.45);
@@ -387,6 +418,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       outline: none;
       transition: all 0.18s ease;
     }
+
     .form-control:focus {
       border-color: #facc15;
       box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
@@ -399,6 +431,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+
     .tier-toggle-card {
       border: 2px solid rgba(255, 255, 255, 0.15);
       background: rgba(0, 0, 0, 0.35);
@@ -409,15 +442,18 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       user-select: none;
       transition: all 0.15s ease;
     }
+
     .tier-toggle-card:hover {
       border-color: rgba(255, 255, 255, 0.3);
       transform: translateY(-1px);
     }
+
     .tier-toggle-card.selected.tier-vip {
       background: rgba(234, 179, 8, 0.2);
       border-color: #eab308;
       box-shadow: 0 0 12px rgba(234, 179, 8, 0.35);
     }
+
     .tier-toggle-card.selected.tier-srobot {
       background: rgba(168, 85, 247, 0.22);
       border-color: #a855f7;
@@ -432,6 +468,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       padding: 4px 2px 8px;
       scrollbar-width: thin;
     }
+
     .btn-alpha {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.15);
@@ -444,10 +481,12 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       user-select: none;
       flex-shrink: 0;
     }
+
     .btn-alpha:hover {
       background: rgba(255, 255, 255, 0.18);
       color: #ffffff;
     }
+
     .btn-alpha.active {
       background: #facc15;
       color: #422006;
@@ -463,6 +502,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       overflow-y: auto;
       padding: 4px 2px;
     }
+
     .char-card-item {
       background: rgba(255, 255, 255, 0.04);
       border: 1.5px solid rgba(255, 255, 255, 0.12);
@@ -476,16 +516,19 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       transition: all 0.15s ease;
       user-select: none;
     }
+
     .char-card-item:hover {
       background: rgba(255, 255, 255, 0.1);
       border-color: rgba(255, 255, 255, 0.3);
       transform: translateY(-1px);
     }
+
     .char-card-item.selected {
       background: rgba(234, 179, 8, 0.2);
       border-color: #eab308;
       box-shadow: 0 0 10px rgba(234, 179, 8, 0.35);
     }
+
     .char-card-name {
       font-size: 0.80rem;
       font-weight: 800;
@@ -493,6 +536,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       line-height: 1.25;
       word-break: break-word;
     }
+
     .char-card-meta {
       display: flex;
       align-items: center;
@@ -500,6 +544,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       font-size: 0.65rem;
       color: #94a3b8;
     }
+
     .char-ulti-badge {
       background: rgba(234, 179, 8, 0.2);
       color: #fde047;
@@ -507,23 +552,28 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       border-radius: 3px;
       font-weight: 800;
     }
+
     .char-card-item.disabled {
       cursor: not-allowed;
       opacity: 0.65;
     }
+
     .char-card-item.disabled:hover {
       transform: none;
       box-shadow: none;
     }
+
     .char-card-item.banned {
       border-color: rgba(239, 68, 68, 0.45);
       background: rgba(239, 68, 68, 0.08);
       filter: grayscale(60%);
     }
+
     .char-card-item.banned:hover {
       border-color: #ef4444;
       background: rgba(239, 68, 68, 0.16);
     }
+
     .badge-status-banned {
       font-size: 0.65rem;
       font-weight: 800;
@@ -533,6 +583,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       padding: 1px 5px;
       border-radius: 3px;
     }
+
     .badge-status-vip-unlocked {
       font-size: 0.65rem;
       font-weight: 800;
@@ -542,12 +593,14 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       padding: 1px 5px;
       border-radius: 3px;
     }
+
     .char-card-item.duplicate-team {
       border-color: rgba(239, 68, 68, 0.45) !important;
       background: rgba(239, 68, 68, 0.12) !important;
       opacity: 0.55;
       cursor: not-allowed;
     }
+
     .badge-status-duplicate {
       font-size: 0.65rem;
       font-weight: 800;
@@ -565,6 +618,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       flex-direction: column;
       gap: 8px;
     }
+
     .ulti-card-item {
       background: rgba(0, 0, 0, 0.35);
       border: 1.5px solid rgba(255, 255, 255, 0.15);
@@ -578,15 +632,18 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       transition: all 0.15s ease;
       user-select: none;
     }
+
     .ulti-card-item:hover {
       background: rgba(255, 255, 255, 0.08);
       border-color: rgba(255, 255, 255, 0.3);
     }
+
     .ulti-card-item.selected {
       background: rgba(234, 179, 8, 0.15);
       border-color: #facc15;
       box-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
     }
+
     .ulti-card-name {
       font-size: 0.88rem;
       font-weight: 800;
@@ -603,12 +660,14 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .match-buttons-row {
       display: flex;
       gap: 6px;
       flex: 1;
       min-width: 180px;
     }
+
     .btn-match-count {
       flex: 1;
       background: rgba(255, 255, 255, 0.08);
@@ -622,9 +681,11 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       transition: all 0.15s ease;
       user-select: none;
     }
+
     .btn-match-count:hover {
       background: rgba(255, 255, 255, 0.18);
     }
+
     .btn-match-count.active {
       background: #facc15;
       color: #000000;
@@ -642,6 +703,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.15);
     }
+
     .btn-counter {
       width: 30px;
       height: 30px;
@@ -657,9 +719,11 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       justify-content: center;
       transition: all 0.15s ease;
     }
+
     .btn-counter:hover {
       background: rgba(255, 255, 255, 0.2);
     }
+
     .counter-val-display {
       font-size: 1.05rem;
       font-weight: 900;
@@ -667,6 +731,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       min-width: 28px;
       text-align: center;
     }
+
     .paid-price-pill {
       display: flex;
       align-items: center;
@@ -680,6 +745,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       color: #e2e8f0;
       margin-top: 2px;
     }
+
     .paid-price-pill b {
       color: #fde047;
     }
@@ -692,18 +758,21 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       padding: 14px;
       text-align: center;
     }
+
     .price-values-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       margin-top: 8px;
     }
+
     .price-value-box {
       background: rgba(0, 0, 0, 0.45);
       border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 8px;
       padding: 8px 10px;
     }
+
     /* SLOT SELECTOR BAR & TABS */
     .char-slot-tabs-bar {
       display: flex;
@@ -712,6 +781,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       overflow-x: auto;
       padding-bottom: 2px;
     }
+
     .char-slot-tab {
       flex: 1;
       min-width: 100px;
@@ -727,21 +797,26 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       transition: all 0.15s ease;
       user-select: none;
     }
+
     .char-slot-tab:hover {
       background: rgba(255, 255, 255, 0.08);
       border-color: rgba(255, 255, 255, 0.3);
     }
+
     .char-slot-tab.active {
       background: rgba(234, 179, 8, 0.18);
       border-color: #facc15;
       box-shadow: 0 0 10px rgba(250, 204, 21, 0.3);
     }
+
     .char-slot-tab.filled {
       border-color: #22c55e;
     }
+
     .char-slot-tab.filled.active {
       border-color: #facc15;
     }
+
     .char-slot-badge {
       font-size: 0.65rem;
       font-weight: 800;
@@ -749,9 +824,11 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       letter-spacing: 0.5px;
       color: #94a3b8;
     }
+
     .char-slot-tab.active .char-slot-badge {
       color: #facc15;
     }
+
     .char-slot-name {
       font-size: 0.78rem;
       font-weight: 800;
@@ -760,6 +837,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
     .slot-ulti-card {
       background: rgba(0, 0, 0, 0.35);
       border: 1.5px solid rgba(255, 255, 255, 0.12);
@@ -782,24 +860,29 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       user-select: none;
       transition: all 0.15s ease;
     }
+
     .btn-step-prev {
       background: rgba(255, 255, 255, 0.1);
       color: #cbd5e1;
       border: 1px solid rgba(255, 255, 255, 0.2);
     }
+
     .btn-step-prev:hover {
       background: rgba(255, 255, 255, 0.18);
       color: #ffffff;
     }
+
     .btn-step-next {
       background: #facc15;
       color: #000000;
       font-weight: 900;
       margin-left: auto;
     }
+
     .btn-step-next:hover {
       background: #fde047;
     }
+
     .btn-step-submit {
       background: linear-gradient(135deg, #eab308, #ca8a04);
       color: #000000;
@@ -812,6 +895,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       margin-left: auto;
       box-shadow: 0 4px 14px rgba(234, 179, 8, 0.4);
     }
+
     .btn-step-submit:hover {
       background: linear-gradient(135deg, #fde047, #eab308);
     }
@@ -827,14 +911,17 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       gap: 8px;
       font-size: 0.84rem;
     }
+
     .summary-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
+
     .summary-row-label {
       color: var(--c-slate);
     }
+
     .summary-row-val {
       font-weight: 800;
       color: #ffffff;
@@ -854,6 +941,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       font-size: 0.88rem;
       transition: all 0.15s ease;
     }
+
     .gift-action-link:hover {
       transform: translateY(-1px);
     }
@@ -940,11 +1028,13 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         <div class="form-group">
           <label class="form-label"><span>1. Jalur Prioritas</span></label>
           <div class="tier-toggle-row">
-            <div class="tier-toggle-card tier-vip selected" id="opt-tier-vip" onclick="setPaidTier('VIP')" style="padding: 9px 10px;">
+            <div class="tier-toggle-card tier-vip selected" id="opt-tier-vip" onclick="setPaidTier('VIP')"
+              style="padding: 9px 10px;">
               <div style="font-weight: 900; color: #facc15; font-size: 0.96rem;">⭐ VIP</div>
               <div style="font-size: 0.7rem; color: #cbd5e1; margin-top: 2px;">Prioritas Cepat</div>
             </div>
-            <div class="tier-toggle-card tier-srobot" id="opt-tier-srobot" onclick="setPaidTier('SROBOT')" style="padding: 9px 10px;">
+            <div class="tier-toggle-card tier-srobot" id="opt-tier-srobot" onclick="setPaidTier('SROBOT')"
+              style="padding: 9px 10px;">
               <div style="font-weight: 900; color: #c084fc; font-size: 0.96rem;">⚡ SROBOT</div>
               <div style="font-size: 0.7rem; color: #cbd5e1; margin-top: 2px;">Antrian Terdepan</div>
             </div>
@@ -956,16 +1046,19 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
           <label class="form-label" for="paid-name-input">
             <span>2. Nama TikTok / In-Game</span>
           </label>
-          <input type="text" id="paid-name-input" class="form-control"
-            placeholder="Contoh: @narutofan" autocomplete="off" oninput="onPaidNameInput()">
-          <div id="paid-name-warning" style="display:none; font-size:0.75rem; font-weight:800; color:#fca5a5; background:rgba(239,68,68,0.2); border:1px solid #ef4444; padding:6px 10px; border-radius:6px; margin-top:4px;"></div>
+          <input type="text" id="paid-name-input" class="form-control" placeholder="Contoh: @narutofan"
+            autocomplete="off" oninput="onPaidNameInput()">
+          <div id="paid-name-warning"
+            style="display:none; font-size:0.75rem; font-weight:800; color:#fca5a5; background:rgba(239,68,68,0.2); border:1px solid #ef4444; padding:6px 10px; border-radius:6px; margin-top:4px;">
+          </div>
         </div>
 
         <!-- 3. JUMLAH MATCH -->
         <div class="form-group">
           <label class="form-label">
             <span>3. Jumlah Match</span>
-            <span id="paid-price-inline" style="color: #fde047; font-size: 0.76rem; font-weight: 900;">5 Koin / Rp 1.000</span>
+            <span id="paid-price-inline" style="color: #fde047; font-size: 0.76rem; font-weight: 900;">5 Koin / Rp
+              1.000</span>
           </label>
           <div class="match-inline-row">
             <div class="match-buttons-row">
@@ -984,15 +1077,18 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
         <!-- 4. PILIH KARAKTER -->
         <div class="form-group">
-          <div id="paid-mode-banner" style="background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.35); border-radius: 8px; padding: 6px 12px; margin-bottom: 6px; display: none; align-items: center; justify-content: space-between; font-size: 0.76rem; font-weight: 800; color: #fde047;">
+          <div id="paid-mode-banner"
+            style="background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.35); border-radius: 8px; padding: 6px 12px; margin-bottom: 6px; display: none; align-items: center; justify-content: space-between; font-size: 0.76rem; font-weight: 800; color: #fde047;">
             <span id="paid-mode-banner-text">⚡ Mode: 1vs1</span>
           </div>
 
           <div class="char-slot-tabs-bar" id="paid-slot-tabs" style="display: none;"></div>
 
-          <div id="paid-tim-flex-bar" style="display: none; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; padding: 4px 10px; margin-bottom: 6px; font-size: 0.74rem; color: #cbd5e1;">
+          <div id="paid-tim-flex-bar"
+            style="display: none; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; padding: 4px 10px; margin-bottom: 6px; font-size: 0.74rem; color: #cbd5e1;">
             <span>TIM: 2 atau 3 Karakter</span>
-            <button type="button" class="btn btn-xs" id="btn-paid-tim-toggle" onclick="togglePaidTimSlot3()" style="background: rgba(234, 179, 8, 0.2); border: 1px solid #facc15; color: #facc15; border-radius: 4px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">
+            <button type="button" class="btn btn-xs" id="btn-paid-tim-toggle" onclick="togglePaidTimSlot3()"
+              style="background: rgba(234, 179, 8, 0.2); border: 1px solid #facc15; color: #facc15; border-radius: 4px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">
               Pakai 2 Karakter
             </button>
           </div>
@@ -1002,8 +1098,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
             <span id="paid-selected-char-badge" style="color: #facc15; font-weight:800; font-size:0.75rem;"></span>
           </label>
           <input type="text" id="paid-char-search" class="form-control"
-            placeholder="🔍 Cari karakter (misal: Naruto, Sasuke...)" autocomplete="off"
-            oninput="filterPaidChars()">
+            placeholder="🔍 Cari karakter (misal: Naruto, Sasuke...)" autocomplete="off" oninput="filterPaidChars()">
 
           <div class="alphabet-filter-bar" id="paid-alpha-bar"></div>
           <div class="char-grid-container" id="paid-char-grid" style="max-height: 210px;"></div>
@@ -1049,7 +1144,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         </div>
         <div class="summary-row">
           <span class="summary-row-label">Mode / Jalur:</span>
-          <span class="summary-row-val"><span id="suc-p-mode" style="color: #38bdf8;">1v1</span> • <span id="suc-p-tier" style="color: #facc15;">VIP</span></span>
+          <span class="summary-row-val"><span id="suc-p-mode" style="color: #38bdf8;">1v1</span> • <span id="suc-p-tier"
+              style="color: #facc15;">VIP</span></span>
         </div>
         <div class="summary-row">
           <span class="summary-row-label">Karakter:</span>
@@ -1065,13 +1161,16 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         </div>
       </div>
 
-      <div id="post-reg-payment-question" style="background: rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
-        <div style="font-size:0.78rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">Total pembayaran yang perlu disiapkan:</div>
+      <div id="post-reg-payment-question"
+        style="background: rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+        <div style="font-size:0.78rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">Total pembayaran yang perlu
+          disiapkan:</div>
         <div style="display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-bottom:10px;">
           <span id="suc-p-coins" style="color:#facc15; font-weight:900;">5 Koin TikTok</span>
           <span id="suc-p-rupiah" style="color:#4ade80; font-weight:900;">atau Rp 1.000 via SociaBuzz</span>
         </div>
-        <div style="font-size:0.78rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">Apakah kamu sudah membayar?</div>
+        <div style="font-size:0.78rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">Apakah kamu sudah membayar?
+        </div>
         <div style="display:flex; gap:8px;">
           <button type="button" onclick="setPostRegistrationPaymentStatus(true)"
             style="flex:1; background:rgba(34,197,94,0.25); border:1px solid #22c55e; color:#86efac; font-weight:900; padding:8px; border-radius:6px; cursor:pointer;">
@@ -1087,29 +1186,37 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       <div id="post-reg-payment-methods" style="display:none; text-align:left; margin-bottom:12px;">
         <div style="font-size:0.8rem; font-weight:800; color:#f8fafc; margin-bottom:8px;">Pilih metode pembayaran:</div>
         <div style="display:flex; flex-direction:column; gap:8px;">
-          <a href="https://www.tiktok.com/@herzg1209/live" target="_blank" rel="noopener noreferrer" class="gift-action-link"
-            onclick="selectPostRegistrationPaymentMethod('tiktok')"
+          <a href="https://www.tiktok.com/@herzg1209/live" target="_blank" rel="noopener noreferrer"
+            class="gift-action-link" onclick="selectPostRegistrationPaymentMethod('tiktok')"
             style="background:#000; border:1.5px solid #fe2c55; color:#fff;">
             <span>🎁 Gift Koin di TikTok Live</span>
-            <span id="suc-p-coins-method" style="background:#fe2c55; color:#fff; font-size:0.72rem; padding:2px 6px; border-radius:4px;">5 Koin</span>
+            <span id="suc-p-coins-method"
+              style="background:#fe2c55; color:#fff; font-size:0.72rem; padding:2px 6px; border-radius:4px;">5
+              Koin</span>
           </a>
-          <a href="https://sociabuzz.com/herz1209/tribe" target="_blank" rel="noopener noreferrer" class="gift-action-link"
+          <a href="https://sociabuzz.com/herzg/tribe" target="_blank" rel="noopener noreferrer" class="gift-action-link"
             onclick="selectPostRegistrationPaymentMethod('sociabuzz')"
             style="background:#052e16; border:1.5px solid #22c55e; color:#86efac;">
             <span>💳 SociaBuzz</span>
-            <span id="suc-p-rupiah-method" style="background:#22c55e; color:#000; font-size:0.72rem; padding:2px 6px; border-radius:4px;">Rp 1.000</span>
+            <span id="suc-p-rupiah-method"
+              style="background:#22c55e; color:#000; font-size:0.72rem; padding:2px 6px; border-radius:4px;">Rp
+              1.000</span>
           </a>
         </div>
-        <div id="post-reg-payment-method-selected" style="font-size:0.74rem; color:#cbd5e1; margin-top:8px; min-height:18px;"></div>
+        <div id="post-reg-payment-method-selected"
+          style="font-size:0.74rem; color:#cbd5e1; margin-top:8px; min-height:18px;"></div>
         <button type="button" onclick="setPostRegistrationPaymentStatus(true)"
           style="width:100%; margin-top:8px; background:rgba(34,197,94,0.25); border:1px solid #22c55e; color:#86efac; font-weight:900; padding:8px; border-radius:6px; cursor:pointer;">
           ✅ Saya Sudah Membayar
         </button>
       </div>
 
-      <div id="post-reg-payment-done" style="display:none; font-size:0.78rem; color:#86efac; margin-bottom:12px; background:rgba(34,197,94,0.12); padding:9px 10px; border-radius:6px;"></div>
+      <div id="post-reg-payment-done"
+        style="display:none; font-size:0.78rem; color:#86efac; margin-bottom:12px; background:rgba(34,197,94,0.12); padding:9px 10px; border-radius:6px;">
+      </div>
 
-      <div style="font-size: 0.76rem; color: #fde047; margin-bottom: 16px; background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; line-height: 1.4;">
+      <div
+        style="font-size: 0.76rem; color: #fde047; margin-bottom: 16px; background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; line-height: 1.4;">
         ⚡ Host akan segera memverifikasi Gift / Donasi kamu dan memasukkan namamu ke antrian prioritas!
       </div>
 
@@ -1504,7 +1611,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
       let list = ALPHABETICAL_CHARS.slice();
       if (paidAlphaFilter !== 'ALL') {
-        list = list.filter(c => c.name.toUpperCase().startsWith(paidAlphaFilter));
+        list = list.filter(c => (c.short1v1 || c.name).toUpperCase().startsWith(paidAlphaFilter));
       }
       if (q) {
         list = list.filter(c => {
@@ -2050,4 +2157,5 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     });
   </script>
 </body>
+
 </html>

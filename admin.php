@@ -3833,8 +3833,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       return null;
     }
 
-    // URUTAN KARAKTER BERDASARKAN ABJAD (A - Z)
-    const ALPHABETICAL_CHARS = [...NARUTO_CHARACTERS].sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+    // URUTAN KARAKTER BERDASARKAN ABJAD (A - Z) SESUAI NAMA TAMPIL
+    const getCharDisplaySortName = c => (c && (c.short1v1 || c.name)) || '';
+    const ALPHABETICAL_CHARS = [...NARUTO_CHARACTERS].sort((a, b) =>
+      getCharDisplaySortName(a).localeCompare(getCharDisplaySortName(b), 'id', { sensitivity: 'base' })
+      || a.name.localeCompare(b.name, 'id', { sensitivity: 'base' })
+    );
 
     // ==========================================
     // ATURAN PEMBATASAN KARAKTER (BANNED & VIP)
@@ -4232,7 +4236,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     let activePickerSlideFilter = 0; // 0 = Semua
-    let activePickerSortMode = localStorage.getItem('koth_admin_char_sort') || 'slide'; // 'slide' atau 'alpha'
+    let activePickerSortMode = localStorage.getItem('koth_admin_char_sort') || 'alpha'; // 'slide' atau 'alpha'
 
     function togglePickerSortMode(context, slot, mode, e) {
       if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -4293,8 +4297,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           filtered = filtered.filter(c => c.slide === slideFilter);
         }
       } else {
-        // Abjad A-Z
-        filtered.sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+        // Abjad A-Z sesuai nama tampil
+        filtered.sort((a, b) =>
+          getCharShort1v1(a.name).localeCompare(getCharShort1v1(b.name), 'id', { sensitivity: 'base' })
+          || a.name.localeCompare(b.name, 'id', { sensitivity: 'base' })
+        );
       }
 
       if (q) {
@@ -4356,7 +4363,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             itemsHtml += `<div class="char-slide-group-header">⚡ SLIDE ${c.slide}</div>`;
           }
         } else {
-          const firstChar = c.name.charAt(0).toUpperCase();
+          const firstChar = getCharShort1v1(c.name).charAt(0).toUpperCase();
           if (firstChar !== currentGroupHeader) {
             currentGroupHeader = firstChar;
             itemsHtml += `<div class="char-slide-group-header">🔤 HURUF ${firstChar}</div>`;
@@ -6371,10 +6378,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const baseChars = (typeof ALPHABETICAL_CHARS !== 'undefined' && Array.isArray(ALPHABETICAL_CHARS))
         ? ALPHABETICAL_CHARS
-        : (typeof NARUTO_CHARACTERS !== 'undefined' ? [...NARUTO_CHARACTERS].sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' })) : []);
+        : (typeof NARUTO_CHARACTERS !== 'undefined' ? [...NARUTO_CHARACTERS].sort((a, b) => (a.short1v1 || a.name).localeCompare((b.short1v1 || b.name), 'id', { sensitivity: 'base' })) : []);
       let list = baseChars.slice();
       if (adminRegAlphaFilter !== 'ALL') {
-        list = list.filter(c => c.name.toUpperCase().startsWith(adminRegAlphaFilter));
+        list = list.filter(c => getCharShort1v1(c.name).toUpperCase().startsWith(adminRegAlphaFilter));
       }
       if (q) {
         list = list.filter(c => {
@@ -8358,10 +8365,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
       const baseChars = (typeof ALPHABETICAL_CHARS !== 'undefined' && Array.isArray(ALPHABETICAL_CHARS))
         ? ALPHABETICAL_CHARS
-        : (typeof NARUTO_CHARACTERS !== 'undefined' ? [...NARUTO_CHARACTERS].sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' })) : []);
+        : (typeof NARUTO_CHARACTERS !== 'undefined' ? [...NARUTO_CHARACTERS].sort((a, b) => (a.short1v1 || a.name).localeCompare((b.short1v1 || b.name), 'id', { sensitivity: 'base' })) : []);
       let list = baseChars.slice();
       if (editCharAlphaFilter !== 'ALL') {
-        list = list.filter(c => c.name.toUpperCase().startsWith(editCharAlphaFilter));
+        list = list.filter(c => getCharShort1v1(c.name).toUpperCase().startsWith(editCharAlphaFilter));
       }
       if (q) {
         list = list.filter(c => {

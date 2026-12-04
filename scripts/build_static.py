@@ -1,6 +1,7 @@
 from pathlib import Path
 import json
 import re
+import shutil
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,6 +96,7 @@ def rewrite_page_links(content):
         ("admin.php", "admin.html"),
         ("overlay.php", "overlay.html"),
         ("overlay-landscape.php", "overlay-landscape.html"),
+        ("overlay-pengumuman.php", "overlay-pengumuman.html"),
     ):
         content = content.replace(source, target)
     return content
@@ -169,12 +171,24 @@ def build_page(source_name, output_name, active_page, subtitle=None, characters=
     (DIST / output_name).write_text(content, encoding="utf-8")
 
 
+def copy_assets():
+    assets_src = ROOT / "assets"
+    if not assets_src.exists():
+        return
+    assets_dst = DIST / "assets"
+    if assets_dst.exists():
+        shutil.rmtree(assets_dst)
+    shutil.copytree(assets_src, assets_dst)
+
+
 def main():
     build_page("index.php", "index.html", "free", "FREE VIEWER", characters=True)
     build_page("vip.php", "vip.html", "vip", "VIP & SROBOT", characters=True)
     build_page("admin.php", "admin.html", "admin", "ADMIN")
     build_page("overlay.php", "overlay.html", "overlay")
     build_page("overlay.php", "overlay-landscape.html", "overlay", body_class="landscape-overlay")
+    build_page("overlay-pengumuman.php", "overlay-pengumuman.html", "overlay")
+    copy_assets()
     print("Built static pages in dist/")
 
 

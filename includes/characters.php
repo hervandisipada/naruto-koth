@@ -176,8 +176,12 @@ declare(strict_types=1);
     { "id": 163, "name": "Nanashi Uchiha", "slide": 8, "ultis": ["8.000 Tombak: Api Ganas Yang Memukau"], "short1v1": "Nanashi", "shortTeam": "NNS" }
   ];
 
-  // URUTAN KARAKTER BERDASARKAN ABJAD (A - Z)
-  const ALPHABETICAL_CHARS = [...NARUTO_CHARACTERS].sort((a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' }));
+  // URUTAN KARAKTER BERDASARKAN ABJAD (A - Z) SESUAI NAMA TAMPIL
+  const getCharDisplaySortName = c => (c && (c.short1v1 || c.name)) || '';
+  const ALPHABETICAL_CHARS = [...NARUTO_CHARACTERS].sort((a, b) =>
+    getCharDisplaySortName(a).localeCompare(getCharDisplaySortName(b), 'id', { sensitivity: 'base' })
+    || a.name.localeCompare(b.name, 'id', { sensitivity: 'base' })
+  );
 
   // ==========================================
   // ATURAN PEMBATASAN KARAKTER (BANNED & VIP)

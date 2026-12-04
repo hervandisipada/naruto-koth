@@ -337,6 +337,13 @@ $currentRoomKey = $roomKey ?? (function_exists('resolveRoomKey') ? resolveRoomKe
           </div>
           <span class="koth-sidebar-sub-meta">1280×536 ↗</span>
         </a>
+        <a href="overlay-pengumuman.php" target="_blank" id="koth-overlay-pengumuman-link" class="koth-sidebar-sublink" title="Buka Overlay Pengumuman &amp; Info Pendaftaran (1280×240)">
+          <div class="koth-sidebar-link-left">
+            <span class="koth-sidebar-link-icon">📢</span>
+            <span>Pengumuman</span>
+          </div>
+          <span class="koth-sidebar-sub-meta">1280×240 ↗</span>
+        </a>
       </div>
     </div>
 
@@ -395,9 +402,14 @@ $currentRoomKey = $roomKey ?? (function_exists('resolveRoomKey') ? resolveRoomKe
   (function syncOverlaySubmenuActiveState() {
     const toggleBtn = document.getElementById('koth-overlay-toggle');
     if (!toggleBtn || !toggleBtn.classList.contains('active')) return;
+    const pathLower = window.location.pathname.toLowerCase();
+    const isPengumuman = pathLower.includes('overlay-pengumuman');
     const isLandscape = (document.body && document.body.classList.contains('landscape-overlay'))
-      || window.location.pathname.toLowerCase().includes('overlay-landscape');
-    const targetLink = document.getElementById(isLandscape ? 'koth-overlay-landscape-link' : 'koth-overlay-portrait-link');
+      || pathLower.includes('overlay-landscape');
+    const targetId = isPengumuman
+      ? 'koth-overlay-pengumuman-link'
+      : (isLandscape ? 'koth-overlay-landscape-link' : 'koth-overlay-portrait-link');
+    const targetLink = document.getElementById(targetId);
     if (targetLink) targetLink.classList.add('active');
     kothToggleOverlaySubmenu(true);
   })();

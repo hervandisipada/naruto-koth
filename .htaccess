@@ -20,9 +20,11 @@ RewriteRule ^database/ - [F,L]
 RewriteRule ^index\.html$ index.php [L,QSA]
 RewriteRule ^admin\.html$ admin.php [L,QSA]
 RewriteRule ^overlay\.html$ overlay.php [L,QSA]
+RewriteRule ^overlay-pengumuman\.html$ overlay-pengumuman.php [L,QSA]
 
 # Friendly URLs
 RewriteRule ^admin/?$ admin.php [L,QSA]
 RewriteRule ^overlay/?$ overlay.php [L,QSA]
+RewriteRule ^overlay-pengumuman/?$ overlay-pengumuman.php [L,QSA]
 RewriteRule ^vip/?$ vip.php [L,QSA]
 </IfModule>

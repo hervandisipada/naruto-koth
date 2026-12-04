@@ -59,12 +59,35 @@ export async function writeState(room, state, version) {
   await getStateStore().setJSON(room, { state, version });
 }
 
+export function unwrapStatePayload(value) {
+  if (
+    value &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    value.state &&
+    typeof value.state === "object" &&
+    !Array.isArray(value.state) &&
+    !("p1" in value) &&
+    !("queue" in value) &&
+    !("saved" in value) &&
+    !("tierStatus" in value)
+  ) {
+    return value.state;
+  }
+  return value;
+}
+
 export function hasStateShape(value) {
   return Boolean(
     value &&
       typeof value === "object" &&
       !Array.isArray(value) &&
-      ("p1" in value || "queue" in value || "tierStatus" in value),
+      ("p1" in value ||
+        "queue" in value ||
+        "saved" in value ||
+        "tierStatus" in value ||
+        "masterMode" in value ||
+        "arena1v1" in value),
   );
 }
 

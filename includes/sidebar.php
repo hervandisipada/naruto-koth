@@ -183,6 +183,67 @@ $currentRoomKey = $roomKey ?? (function_exists('resolveRoomKey') ? resolveRoomKe
     border-radius: 4px;
     letter-spacing: 0.5px;
   }
+  .koth-sidebar-group {
+    display: flex;
+    flex-direction: column;
+  }
+  .koth-sidebar-toggle {
+    width: 100%;
+    border: none;
+    border-left: 3px solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+  }
+  .koth-sidebar-chevron {
+    font-size: 0.85rem;
+    opacity: 0.85;
+    transition: transform 0.2s ease;
+  }
+  .koth-sidebar-toggle[aria-expanded="false"] .koth-sidebar-chevron {
+    transform: rotate(-90deg);
+  }
+  .koth-sidebar-submenu {
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
+    padding-left: 12px;
+    margin-left: 16px;
+    border-left: 2px solid rgba(56, 189, 248, 0.28);
+  }
+  .koth-sidebar-submenu.open {
+    display: flex;
+  }
+  .koth-sidebar-sublink {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 11px;
+    border-radius: 7px;
+    text-decoration: none;
+    color: #cbd5e1;
+    font-weight: 700;
+    font-size: 0.84rem;
+    background: rgba(255, 255, 255, 0.025);
+    border-left: 2px solid transparent;
+    transition: all 0.16s ease;
+  }
+  .koth-sidebar-sublink:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    transform: translateX(3px);
+  }
+  .koth-sidebar-sublink.active {
+    background: rgba(2, 132, 199, 0.22);
+    border-left-color: #38bdf8;
+    color: #38bdf8;
+  }
+  .koth-sidebar-sub-meta {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #94a3b8;
+  }
 
   .koth-sidebar-footer {
     padding: 14px 16px;
@@ -252,14 +313,32 @@ $currentRoomKey = $roomKey ?? (function_exists('resolveRoomKey') ? resolveRoomKe
       <?php endif; ?>
     </a>
 
-    <!-- 3. OVERLAY -->
-    <a href="overlay.php" target="_blank" class="koth-sidebar-link <?= ($sidebarActive === 'overlay') ? 'active' : '' ?>" title="Buka Live Overlay untuk OBS / TikTok Live Studio">
-      <div class="koth-sidebar-link-left">
-        <span class="koth-sidebar-link-icon">📺</span>
-        <span>Live Overlay</span>
+    <!-- 3. OVERLAY (SUBMENU PORTRAIT & LANDSCAPE) -->
+    <div class="koth-sidebar-group">
+      <button type="button" id="koth-overlay-toggle" class="koth-sidebar-link koth-sidebar-toggle <?= ($sidebarActive === 'overlay') ? 'active' : '' ?>" onclick="kothToggleOverlaySubmenu()" aria-expanded="true" aria-controls="koth-overlay-submenu" title="Pilih Tampilan Live Overlay">
+        <div class="koth-sidebar-link-left">
+          <span class="koth-sidebar-link-icon">📺</span>
+          <span>Live Overlay</span>
+        </div>
+        <span class="koth-sidebar-chevron">▾</span>
+      </button>
+      <div id="koth-overlay-submenu" class="koth-sidebar-submenu open">
+        <a href="overlay.php" target="_blank" id="koth-overlay-portrait-link" class="koth-sidebar-sublink" title="Buka Live Overlay Portrait (400×720)">
+          <div class="koth-sidebar-link-left">
+            <span class="koth-sidebar-link-icon">📱</span>
+            <span>Portrait</span>
+          </div>
+          <span class="koth-sidebar-sub-meta">400×720 ↗</span>
+        </a>
+        <a href="overlay-landscape.php" target="_blank" id="koth-overlay-landscape-link" class="koth-sidebar-sublink" title="Buka Live Overlay Landscape (1280×536)">
+          <div class="koth-sidebar-link-left">
+            <span class="koth-sidebar-link-icon">🖥️</span>
+            <span>Landscape</span>
+          </div>
+          <span class="koth-sidebar-sub-meta">1280×536 ↗</span>
+        </a>
       </div>
-      <span style="font-size: 0.8rem; opacity: 0.7;">↗</span>
-    </a>
+    </div>
 
     <!-- 4. ADMIN -->
     <a href="admin.php" class="koth-sidebar-link <?= ($sidebarActive === 'admin') ? 'active' : '' ?>">
@@ -302,6 +381,26 @@ $currentRoomKey = $roomKey ?? (function_exists('resolveRoomKey') ? resolveRoomKe
       document.body.style.overflow = '';
     }
   }
+
+  function kothToggleOverlaySubmenu(shouldOpen) {
+    const toggleBtn = document.getElementById('koth-overlay-toggle');
+    const submenu = document.getElementById('koth-overlay-submenu');
+    if (!toggleBtn || !submenu) return;
+
+    const isOpen = (typeof shouldOpen === 'boolean') ? shouldOpen : !submenu.classList.contains('open');
+    submenu.classList.toggle('open', isOpen);
+    toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+
+  (function syncOverlaySubmenuActiveState() {
+    const toggleBtn = document.getElementById('koth-overlay-toggle');
+    if (!toggleBtn || !toggleBtn.classList.contains('active')) return;
+    const isLandscape = (document.body && document.body.classList.contains('landscape-overlay'))
+      || window.location.pathname.toLowerCase().includes('overlay-landscape');
+    const targetLink = document.getElementById(isLandscape ? 'koth-overlay-landscape-link' : 'koth-overlay-portrait-link');
+    if (targetLink) targetLink.classList.add('active');
+    kothToggleOverlaySubmenu(true);
+  })();
 
   // Keyboard shortcut: Esc to close sidebar
   document.addEventListener('keydown', function(e) {

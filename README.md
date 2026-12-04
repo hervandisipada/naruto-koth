@@ -58,8 +58,11 @@ Ganti `nama-project-anda` dengan nama situs Netlify Anda, lalu cek:
 - `https://nama-project-anda.netlify.app/` — formulir pendaftaran FREE
 - `https://nama-project-anda.netlify.app/vip.html` — pendaftaran VIP/SROBOT
 - `https://nama-project-anda.netlify.app/admin.html` — panel admin; masuk dengan `KOTH_ADMIN_PIN`
-- `https://nama-project-anda.netlify.app/overlay.html` — overlay untuk OBS/TikTok Live Studio
+- `https://nama-project-anda.netlify.app/overlay.html` — overlay portrait untuk OBS/TikTok Live Studio
+- `https://nama-project-anda.netlify.app/overlay-landscape.html` — overlay landscape; atur Browser Source ke 1280×536
 - `https://nama-project-anda.netlify.app/.netlify/functions/state?room=hervandisipada` — harus menampilkan JSON state awal
+
+Untuk XAMPP lokal, gunakan `overlay.php` untuk portrait dan `overlay-landscape.php` untuk landscape.
 
 Setelah itu, lakukan satu pendaftaran uji dengan nama sementara. Pastikan data terlihat di admin dan overlay, lalu hapus data uji dari panel admin. Uji jalur VIP tanpa mengirim pembayaran sungguhan; pendaftaran VIP/SROBOT hanya masuk daftar persetujuan.
 

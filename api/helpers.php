@@ -81,7 +81,8 @@ function getDefaultState(): array
         'arena1v1' => ['p1' => null, 'p2' => null],
         'arenaDuo' => ['p1' => null, 'p2' => null],
         'arenaTim' => ['p1' => null, 'p2' => null],
-        'topWsOverlay' => ['1v1' => true, 'DUO' => true, 'TIM' => true],
+        'topWsOverlayAuto' => true,
+        'topWsOverlay' => ['1v1' => true, 'DUO' => false, 'TIM' => false],
         'topRecords' => [
             ['rank' => 1, 'name' => '-', 'char' => '-', 'ws' => 0],
             ['rank' => 2, 'name' => '-', 'char' => '-', 'ws' => 0],
@@ -440,6 +441,58 @@ function syncStateToMySql(PDO $pdo, string $roomKey, array $state): int
     }
 }
 
+function cleanClonedModeTopRecords(array &$state): void
+{
+    $solo = is_array($state['topRecords1v1'] ?? null) ? $state['topRecords1v1'] : [];
+    $emptyList = [
+        ['rank' => 1, 'name' => '-', 'char' => '-', 'ws' => 0],
+        ['rank' => 2, 'name' => '-', 'char' => '-', 'ws' => 0],
+        ['rank' => 3, 'name' => '-', 'char' => '-', 'ws' => 0],
+    ];
+
+    $isCloned = static function ($teamList) use ($solo): bool {
+        if (!is_array($teamList) || !$solo) {
+            return false;
+        }
+        $activeTeam = array_values(array_filter($teamList, static function ($r): bool {
+            return is_array($r) && !empty($r['name']) && $r['name'] !== '-' && (int) ($r['ws'] ?? 0) > 0;
+        }));
+        if (!$activeTeam) {
+            return false;
+        }
+        foreach ($activeTeam as $idx => $rec) {
+            if (strpos((string) ($rec['char'] ?? ''), '/') !== false) {
+                return false;
+            }
+            $s = $solo[$idx] ?? null;
+            if (
+                !is_array($s)
+                || ($s['name'] ?? '-') !== ($rec['name'] ?? '-')
+                || (int) ($s['ws'] ?? 0) !== (int) ($rec['ws'] ?? 0)
+                || (string) ($s['char'] ?? '-') !== (string) ($rec['char'] ?? '-')
+            ) {
+                return false;
+            }
+        }
+        return true;
+    };
+
+    if ($isCloned($state['topRecordsDuo'] ?? null)) {
+        $state['topRecordsDuo'] = $emptyList;
+    }
+    if ($isCloned($state['topRecordsTim'] ?? null)) {
+        $state['topRecordsTim'] = $emptyList;
+        $state['topRecordsTrio'] = $emptyList;
+    }
+    $activeKey = ($state['masterMode'] ?? '1v1') === 'DUO'
+        ? 'topRecordsDuo'
+        : ((($state['masterMode'] ?? '1v1') === 'TIM') ? 'topRecordsTim' : 'topRecords1v1');
+    if (isset($state[$activeKey]) && is_array($state[$activeKey])) {
+        $state['topRecords'] = $state[$activeKey];
+        $state['topRecord'] = $state[$activeKey][0] ?? ['name' => '-', 'char' => '-', 'ws' => 0];
+    }
+}
+
 function loadStateFromMySql(PDO $pdo, string $roomKey): array
 {
     $stmt = $pdo->prepare('SELECT state_json, version FROM koth_rooms WHERE room_key = ? LIMIT 1');
@@ -474,6 +527,7 @@ function loadStateFromMySql(PDO $pdo, string $roomKey): array
             $activeArena = ($state['masterMode'] === 'DUO') ? $state['arenaDuo'] : (($state['masterMode'] === 'TIM') ? $state['arenaTim'] : $state['arena1v1']);
             $state['p1'] = $activeArena['p1'] ?? null;
             $state['p2'] = $activeArena['p2'] ?? null;
+            cleanClonedModeTopRecords($state);
             $version = (int) $row['version'];
         }
     }

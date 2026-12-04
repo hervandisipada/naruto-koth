@@ -94,12 +94,13 @@ def rewrite_page_links(content):
         ("vip.php", "vip.html"),
         ("admin.php", "admin.html"),
         ("overlay.php", "overlay.html"),
+        ("overlay-landscape.php", "overlay-landscape.html"),
     ):
         content = content.replace(source, target)
     return content
 
 
-def build_page(source_name, output_name, active_page, subtitle=None, characters=False):
+def build_page(source_name, output_name, active_page, subtitle=None, characters=False, body_class=""):
     content = php_output(ROOT / source_name)
 
     sidebar_pattern = re.compile(
@@ -134,6 +135,7 @@ def build_page(source_name, output_name, active_page, subtitle=None, characters=
 
     replacements = (
         (r"<\?=\s*\$initialStateJson\s*\?>", "{}"),
+        (r"<\?=\s*\$overlayLayoutClass\s*\?>", body_class),
         (r"<\?=\s*json_encode\(\$roomKey\)\s*\?>", f'"{ROOM_KEY}"'),
         (r"<\?=\s*json_encode\(\$appBaseUrl\)\s*\?>", '"/"'),
         (r"<\?=\s*\$isAdmin\s*\?\s*'true'\s*:\s*'false'\s*\?>", "false"),
@@ -172,6 +174,7 @@ def main():
     build_page("vip.php", "vip.html", "vip", "VIP & SROBOT", characters=True)
     build_page("admin.php", "admin.html", "admin", "ADMIN")
     build_page("overlay.php", "overlay.html", "overlay")
+    build_page("overlay.php", "overlay-landscape.html", "overlay", body_class="landscape-overlay")
     print("Built static pages in dist/")
 
 

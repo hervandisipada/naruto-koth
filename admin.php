@@ -2456,7 +2456,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     function getAuthRoomKey() {
       try {
         const params = new URLSearchParams(window.location.search);
-        return params.get('room') || params.get('key') || localStorage.getItem('koth_stream_key') || 'hervandisipada';
+        const paramRoom = (params.get('room') || params.get('key') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+        if (paramRoom) return paramRoom;
+        if (typeof STREAM_KEY === 'string' && STREAM_KEY) return STREAM_KEY;
+        return localStorage.getItem('koth_stream_key') || 'hervandisipada';
       } catch (e) {
         return 'hervandisipada';
       }
@@ -3005,9 +3008,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; flex-wrap: wrap; gap: 4px;">
             <span style="font-size: 0.8rem; font-weight: 800; color: var(--accent-gold);">📺 TAMPILKAN DI
               OVERLAY:</span>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">(Ceklis 1, 2, atau semuanya)</span>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">(Auto mengikuti Master Mode, atau ceklis manual)</span>
           </div>
           <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+            <label
+              style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 800; margin: 0; color: #38bdf8;">
+              <input type="checkbox" id="chk-topws-auto" onchange="toggleTopWsAuto(this.checked)">
+              <span>AUTO (Ikuti Mode)</span>
+            </label>
             <label
               style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 700; margin: 0; color: #fff;">
               <input type="checkbox" id="chk-topws-1v1" onchange="toggleTopWsOverlay('1v1', this.checked)">
@@ -4025,7 +4033,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         setPlayerTicketMode(cleanMode === '1v1' ? '1v1' : 'TIM');
       }
 
-      // 5. Switch tab Top WS ke mode yang baru dipilih
+      // 5. Switch tab Top WS & visibilitas overlay Top WS ke mode yang baru dipilih (jika AUTO aktif)
+      if (state.topWsOverlayAuto !== false) {
+        state.topWsOverlayAuto = true;
+        state.topWsOverlay = {
+          '1v1': cleanMode === '1v1',
+          'DUO': cleanMode === 'DUO',
+          'TIM': cleanMode === 'TIM'
+        };
+      }
       switchTopWsTab(cleanMode, false);
 
       // 6. Sinkronkan topRecords & topRecord aktif
@@ -4091,21 +4107,36 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     function renderTopWsCheckboxes() {
+      const m = state.masterMode || '1v1';
+      const isAuto = state.topWsOverlayAuto !== false;
       if (!state.topWsOverlay || typeof state.topWsOverlay !== 'object') {
-        state.topWsOverlay = { '1v1': true, 'DUO': true, 'TIM': true };
+        state.topWsOverlay = { '1v1': m === '1v1', 'DUO': m === 'DUO', 'TIM': m === 'TIM' };
       }
+      const cAuto = document.getElementById('chk-topws-auto');
       const c1 = document.getElementById('chk-topws-1v1');
       const c2 = document.getElementById('chk-topws-duo');
       const c3 = document.getElementById('chk-topws-tim');
-      if (c1) c1.checked = state.topWsOverlay['1v1'] !== false;
-      if (c2) c2.checked = state.topWsOverlay['DUO'] !== false;
-      if (c3) c3.checked = state.topWsOverlay['TIM'] !== false;
+      if (cAuto) cAuto.checked = isAuto;
+      if (c1) c1.checked = isAuto ? (m === '1v1') : (state.topWsOverlay['1v1'] !== false);
+      if (c2) c2.checked = isAuto ? (m === 'DUO') : (state.topWsOverlay['DUO'] !== false);
+      if (c3) c3.checked = isAuto ? (m === 'TIM') : (state.topWsOverlay['TIM'] !== false);
+    }
+
+    function toggleTopWsAuto(isChecked) {
+      const m = state.masterMode || '1v1';
+      state.topWsOverlayAuto = !!isChecked;
+      if (state.topWsOverlayAuto) {
+        state.topWsOverlay = { '1v1': m === '1v1', 'DUO': m === 'DUO', 'TIM': m === 'TIM' };
+      }
+      saveState();
     }
 
     function toggleTopWsOverlay(modeKey, isChecked) {
-      if (!state.topWsOverlay || typeof state.topWsOverlay !== 'object') {
-        state.topWsOverlay = { '1v1': true, 'DUO': true, 'TIM': true };
+      const m = state.masterMode || '1v1';
+      if (state.topWsOverlayAuto !== false || !state.topWsOverlay || typeof state.topWsOverlay !== 'object') {
+        state.topWsOverlay = { '1v1': m === '1v1', 'DUO': m === 'DUO', 'TIM': m === 'TIM' };
       }
+      state.topWsOverlayAuto = false;
       state.topWsOverlay[modeKey] = !!isChecked;
       saveState();
     }
@@ -4709,7 +4740,16 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     let cloudMqttClient = null;
     const LOCAL_CLIENT_ID = 'adm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
-    const STREAM_KEY = <?= json_encode($roomKey) ?>;
+    const DEFAULT_ROOM_KEY = <?= json_encode($roomKey) ?>;
+    const STREAM_KEY = (() => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const paramRoom = (params.get('room') || params.get('key') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+        return paramRoom || DEFAULT_ROOM_KEY;
+      } catch (e) {
+        return DEFAULT_ROOM_KEY;
+      }
+    })();
     let streamKey = STREAM_KEY;
     const MQTT_TOPIC = `koth/naruto/${streamKey}`;
 
@@ -4866,6 +4906,23 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }));
       };
 
+      const emptyRecList = () => ([
+        { rank: 1, name: '-', char: '-', ws: 0 },
+        { rank: 2, name: '-', char: '-', ws: 0 },
+        { rank: 3, name: '-', char: '-', ws: 0 }
+      ]);
+
+      const isCloned1v1List = (teamList, soloList) => {
+        if (!Array.isArray(teamList) || !Array.isArray(soloList)) return false;
+        const activeTeam = teamList.filter(r => r && r.name && r.name !== '-' && Number(r.ws) > 0);
+        if (activeTeam.length === 0) return false;
+        if (!activeTeam.every(r => !String(r.char || '').includes('/'))) return false;
+        return activeTeam.every((r, idx) => {
+          const s = soloList[idx];
+          return s && s.name === r.name && Number(s.ws) === Number(r.ws) && formatChar(s.char) === formatChar(r.char);
+        });
+      };
+
       if (!Array.isArray(st.topRecords1v1) || st.topRecords1v1.length < 3) {
         st.topRecords1v1 = normalizeRecList(st.topRecordsSolo || st.topRecords);
         changed = true;
@@ -4880,12 +4937,20 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       } else {
         st.topRecordsDuo = normalizeRecList(st.topRecordsDuo);
       }
+      if (isCloned1v1List(st.topRecordsDuo, st.topRecords1v1)) {
+        st.topRecordsDuo = emptyRecList();
+        changed = true;
+      }
 
       if (!Array.isArray(st.topRecordsTim) || st.topRecordsTim.length < 3) {
         st.topRecordsTim = normalizeRecList(st.topRecordsTrio || st.topRecordsTim);
         changed = true;
       } else {
         st.topRecordsTim = normalizeRecList(st.topRecordsTim);
+      }
+      if (isCloned1v1List(st.topRecordsTim, st.topRecords1v1)) {
+        st.topRecordsTim = emptyRecList();
+        changed = true;
       }
       st.topRecordsTrio = st.topRecordsTim;
 
@@ -4896,8 +4961,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       st.topRecords = activeRecList;
       st.topRecord = st.topRecords[0];
 
+      if (typeof st.topWsOverlayAuto !== 'boolean') {
+        st.topWsOverlayAuto = true;
+        changed = true;
+      }
+
       if (!st.topWsOverlay || typeof st.topWsOverlay !== 'object') {
-        st.topWsOverlay = { '1v1': true, 'DUO': true, 'TIM': true };
+        st.topWsOverlay = {
+          '1v1': st.masterMode === '1v1',
+          'DUO': st.masterMode === 'DUO',
+          'TIM': st.masterMode === 'TIM'
+        };
         changed = true;
       }
 
@@ -4999,9 +5073,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           sanitizeState(data);
           const cleanDataStr = JSON.stringify(data);
           if (cleanDataStr !== JSON.stringify(state)) {
+            const prevMode = state.masterMode;
             state = data;
             lastSavedStateJson = cleanDataStr;
             try { localStorage.setItem('koth_naruto_state', cleanDataStr); } catch (e) { }
+            if (state.masterMode && state.masterMode !== prevMode) {
+              switchTopWsTab(state.masterMode, false);
+            }
             renderAll();
           }
         })
@@ -5048,6 +5126,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       sanitizeState(state);
+      switchTopWsTab(state.masterMode || '1v1', false);
       lastSavedStateJson = JSON.stringify(state);
       renderAll();
       setupSync();
@@ -5116,6 +5195,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           .then(async () => {
             const response = await fetch(getStateApiUrl(), {
               method: 'POST',
+              credentials: 'same-origin',
               headers: { 'Content-Type': 'application/json' },
               body: syncJson
             });
@@ -6893,7 +6973,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     function checkAndUpdateTopRecord(candidate) {
       if (!candidate || candidate.ws === undefined || candidate.ws === null || candidate.ws <= 0) return;
-      const curMode = state.masterMode || '1v1';
+      const rawMode = String((candidate && candidate.ticketMode) || state.masterMode || '1v1').toUpperCase();
+      const curMode = rawMode === 'DUO' ? 'DUO' : ((rawMode === 'TIM' || rawMode === 'TRIO') ? 'TIM' : '1v1');
       const targetKey = getTopWsKey(curMode);
 
       if (!Array.isArray(state[targetKey]) || state[targetKey].length < 3) {
@@ -7074,7 +7155,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           queue: [],
           saved: [],
           announcement: '',
-          topWsOverlay: state.topWsOverlay || { '1v1': true, 'DUO': true, 'TIM': true },
+          topWsOverlayAuto: state.topWsOverlayAuto !== false,
+          topWsOverlay: state.topWsOverlay || {
+            '1v1': (state.masterMode || '1v1') === '1v1',
+            'DUO': state.masterMode === 'DUO',
+            'TIM': state.masterMode === 'TIM'
+          },
           topRecords1v1: state.topRecords1v1 || [],
           topRecordsDuo: state.topRecordsDuo || [],
           topRecordsTim: state.topRecordsTim || [],
@@ -7093,18 +7179,50 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     // Backup & Restore Functions
-    function exportDataBackup() {
-      const dataStr = JSON.stringify(state, null, 2);
+    async function exportDataBackup() {
+      let exportPayload = null;
+      try {
+        await stateSaveQueue;
+        if (window.location.protocol.startsWith('http') && pendingSaves === 0) {
+          const response = await fetch(getStateApiUrl(), {
+            credentials: 'same-origin',
+            cache: 'no-store'
+          });
+          if (response.ok) {
+            const serverData = await response.json();
+            if (serverData && typeof serverData === 'object' && !Array.isArray(serverData)) {
+              exportPayload = serverData;
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Fallback ke state lokal saat download backup:', err);
+      }
+
+      if (!exportPayload) {
+        syncActiveModeToArena();
+        syncActiveTopRecords();
+        exportPayload = JSON.parse(JSON.stringify(state));
+      }
+
+      sanitizeState(exportPayload);
+      delete exportPayload._version;
+      delete exportPayload._ts;
+      delete exportPayload._clientId;
+      delete exportPayload.room;
+
+      const dataStr = JSON.stringify(exportPayload, null, 2);
       const blob = new Blob([dataStr], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       const dateStr = new Date().toISOString().slice(0, 10);
       a.href = url;
-      a.download = `naruto_koth_backup_${dateStr}.json`;
+      a.download = `naruto_koth_backup_${streamKey}_${dateStr}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      showToast('✅ Backup database berhasil diunduh!');
     }
 
     function normalizeImportedBackup(imported) {
@@ -7112,7 +7230,21 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         throw new Error('Format file backup tidak valid.');
       }
 
-      const restored = { ...imported };
+      const raw = (
+        imported.state &&
+        typeof imported.state === 'object' &&
+        !Array.isArray(imported.state) &&
+        !('p1' in imported) &&
+        !('queue' in imported) &&
+        !('saved' in imported) &&
+        !('tierStatus' in imported)
+      )
+        ? imported.state
+        : imported;
+
+      const restored = { ...raw };
+      delete restored._version;
+      delete restored.room;
       if (restored.masterMode === 'SOLO') restored.masterMode = '1v1';
       if (restored.masterMode === 'TRIO') restored.masterMode = 'TIM';
 
@@ -7180,28 +7312,41 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         restored._ts = Date.now();
         const stateJson = JSON.stringify(restored);
 
-        await stateSaveQueue;
-        pendingSaves++;
-        savePending = true;
-        lastLocalSaveAt = restored._ts;
-        const response = await fetch(getStateApiUrl(), {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json' },
-          body: stateJson
-        });
-        const responseData = await response.json();
-        if (!response.ok) {
-          throw new Error(responseData.error || `State API returned HTTP ${response.status}`);
-        }
-        if (responseData.status !== 'ok') {
-          throw new Error(responseData.error || 'Server tidak mengonfirmasi penyimpanan.');
-        }
+        if (window.location.protocol.startsWith('http')) {
+          await stateSaveQueue;
+          pendingSaves++;
+          savePending = true;
+          lastLocalSaveAt = restored._ts;
+          const response = await fetch(getStateApiUrl(), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: stateJson
+          });
+          const rawText = await response.text();
+          let responseData = {};
+          try {
+            responseData = rawText ? JSON.parse(rawText) : {};
+          } catch (parseErr) {
+            throw new Error(`Respon server tidak valid (HTTP ${response.status}).`);
+          }
+          if (response.status === 401) {
+            setPinModalVisible(true);
+            throw new Error(responseData.error || 'Sesi admin berakhir. Silakan masukkan PIN admin lalu coba restore lagi.');
+          }
+          if (!response.ok) {
+            throw new Error(responseData.error || `State API returned HTTP ${response.status}`);
+          }
+          if (responseData.status !== 'ok') {
+            throw new Error(responseData.error || 'Server tidak mengonfirmasi penyimpanan.');
+          }
 
-        if (Number.isFinite(Number(responseData.version))) {
-          restored._version = Number(responseData.version);
+          if (Number.isFinite(Number(responseData.version))) {
+            restored._version = Number(responseData.version);
+          }
         }
         state = restored;
+        switchTopWsTab(state.masterMode || '1v1', false);
         lastSavedStateJson = JSON.stringify(state);
         try {
           localStorage.setItem('koth_naruto_state', lastSavedStateJson);
@@ -7320,15 +7465,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             });
           }
         };
-        updateRecList(state.topRecords1v1);
-        updateRecList(state.topRecordsSolo);
-        updateRecList(state.topRecordsDuo);
-        updateRecList(state.topRecordsTim);
-        updateRecList(state.topRecordsTrio);
-        updateRecList(state.topRecords);
-        if (state.topRecord && state.topRecord.name === updatedPlayer.name && state.topRecord.ws === updatedPlayer.ws && state.topRecord.ws > 0) {
-          state.topRecord.char = formatChar(val);
-        }
+        const targetRecKey = getTopWsKey(updatedPlayer.ticketMode || state.masterMode || '1v1');
+        updateRecList(state[targetRecKey]);
+        syncActiveTopRecords();
       }
 
       closeModal();
@@ -8787,18 +8926,39 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
       }
 
-      // Top Record Bar in Preview (Top 3 WS)
+      // Top Record Bar in Preview (Top 3 WS sesuai Master Mode & ceklis overlay)
+      const ovTopBarEl = document.getElementById('ov-top-record-bar');
       const ovTopRecEl = document.getElementById('ov-top-rec-text');
       if (ovTopRecEl) {
-        const recs = (Array.isArray(state.topRecords) && state.topRecords.length >= 3)
-          ? state.topRecords
-          : [
-            state.topRecord || { rank: 1, name: '-', char: '-', ws: 0 },
-            { rank: 2, name: '-', char: '-', ws: 0 },
-            { rank: 3, name: '-', char: '-', ws: 0 }
-          ];
-        const medals = ['🥇', '🥈', '🥉'];
-        ovTopRecEl.innerText = recs.slice(0, 3).map((r, i) => `${medals[i]} ${r.name || '-'} (${r.ws || 0} WS)`).join(' • ');
+        const rawMode = String(state.masterMode || '1v1').toUpperCase();
+        const activeMode = rawMode === 'DUO' ? 'DUO' : ((rawMode === 'TIM' || rawMode === 'TRIO') ? 'TIM' : '1v1');
+        const isAutoTopWs = state.topWsOverlayAuto !== false;
+        const orderedModes = [activeMode, ...['1v1', 'DUO', 'TIM'].filter(m => m !== activeMode)];
+        const enabledModes = isAutoTopWs
+          ? [activeMode]
+          : orderedModes.filter(m => {
+              if (!state.topWsOverlay || typeof state.topWsOverlay !== 'object') return m === activeMode;
+              return state.topWsOverlay[m] !== false;
+            });
+
+        if (enabledModes.length === 0) {
+          if (ovTopBarEl) ovTopBarEl.style.display = 'none';
+        } else {
+          if (ovTopBarEl) ovTopBarEl.style.display = 'flex';
+          const medals = ['🥇', '🥈', '🥉'];
+          ovTopRecEl.innerText = enabledModes.map(m => {
+            const list = state[getTopWsKey(m)];
+            const recs = (Array.isArray(list) && list.length >= 3)
+              ? list
+              : [
+                { rank: 1, name: '-', char: '-', ws: 0 },
+                { rank: 2, name: '-', char: '-', ws: 0 },
+                { rank: 3, name: '-', char: '-', ws: 0 }
+              ];
+            const itemsText = recs.slice(0, 3).map((r, i) => `${medals[i]} ${r.name || '-'} (${r.ws || 0} WS)`).join(' • ');
+            return `${m}: ${itemsText}`;
+          }).join(' ; ');
+        }
       }
 
       // P1

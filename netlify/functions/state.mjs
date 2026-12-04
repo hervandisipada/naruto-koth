@@ -4,6 +4,7 @@ import {
   jsonResponse,
   readJson,
   readState,
+  unwrapStatePayload,
   writeState,
 } from "./lib/common.mjs";
 import { hasAdminSession } from "./lib/session.mjs";
@@ -17,9 +18,26 @@ export default async function handler(request) {
   }
 
   const room = getRoomKey(request);
+  const url = new URL(request.url);
   try {
     if (request.method === "GET") {
       const current = await readState(room);
+      if (url.searchParams.get("download") === "1") {
+        const exportState = { ...current.state };
+        delete exportState._version;
+        delete exportState._ts;
+        delete exportState._clientId;
+        delete exportState.room;
+        const dateStr = new Date().toISOString().slice(0, 10);
+        return new Response(JSON.stringify(exportState, null, 2), {
+          status: 200,
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "cache-control": "no-store",
+            "content-disposition": `attachment; filename="naruto_koth_backup_${room}_${dateStr}.json"`,
+          },
+        });
+      }
       return jsonResponse({ ...current.state, _version: current.version });
     }
 
@@ -27,14 +45,15 @@ export default async function handler(request) {
       return jsonResponse({ error: "Silakan login admin terlebih dahulu." }, 401);
     }
 
-    const parsed = await readJson(request);
+    const parsed = await readJson(request, 5_000_000);
     if (parsed.error) return jsonResponse({ error: parsed.error }, parsed.status);
-    if (!hasStateShape(parsed.value)) {
+    const incomingState = unwrapStatePayload(parsed.value);
+    if (!hasStateShape(incomingState)) {
       return jsonResponse({ error: "Struktur state tidak sesuai." }, 400);
     }
 
     const current = await readState(room);
-    const state = { ...parsed.value };
+    const state = { ...incomingState };
     delete state._version;
     delete state.room;
     const version = current.version + 1;

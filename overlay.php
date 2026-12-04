@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/api/helpers.php';
 
 $roomKey = resolveRoomKey();
+$overlayLayoutClass = ($overlayLayoutClass ?? '') === 'landscape-overlay' ? 'landscape-overlay' : '';
 $initialStateJson = '{}';
 try {
     $pdo = getDbConnection();
@@ -19,7 +20,7 @@ $appDir = rtrim(dirname($scriptName), '/\\');
 $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 ?>
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="<?= $overlayLayoutClass ?>">
 
 <head>
   <meta charset="UTF-8">
@@ -76,7 +77,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       font-family: 'Consolas', 'Courier New', Courier, monospace;
     }
 
-    /* RESPONSIVE & SAFE FIT STREAM OVERLAY (MAX 400x720) */
+    /* RESPONSIVE STREAM OVERLAY */
     .mobile-frame {
       width: 100%;
       height: 100%;
@@ -652,6 +653,18 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       font-style: italic;
     }
 
+    .tier-inline-empty {
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 1px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+
     /* CLEAN QUEUE ROW WITH TICKET DISPLAY */
     .queue-row {
       display: flex;
@@ -867,10 +880,471 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         box-shadow: 0 6px 24px rgba(239, 68, 68, 0.9);
       }
     }
+
+    html.landscape-overlay,
+    body.landscape-overlay {
+      padding: 0;
+    }
+
+    body.landscape-overlay,
+    body.landscape-overlay * {
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    }
+
+    body.landscape-overlay .p-ws,
+    body.landscape-overlay .p-ticket,
+    body.landscape-overlay .q-idx,
+    body.landscape-overlay .q-ticket,
+    body.landscape-overlay .rec-ws,
+    body.landscape-overlay #queue-total-count {
+      font-variant-numeric: tabular-nums;
+    }
+
+    body.landscape-overlay .overlay-menu-btn {
+      width: 28px !important;
+      height: 28px !important;
+      font-size: 0.95rem !important;
+      top: 6px !important;
+      right: 6px !important;
+    }
+
+    body.landscape-overlay .mobile-frame {
+      width: 100%;
+      height: 100%;
+      max-width: 1280px;
+      max-height: 536px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(18, 22, 30, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto auto minmax(0, 1fr);
+      gap: 6px;
+    }
+
+    body.landscape-overlay #overlay-ticker {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      margin-bottom: 0;
+      padding: 4px 10px;
+      min-height: 28px;
+      border-radius: 6px;
+      background: rgba(10, 14, 20, 0.9);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-left: 4px solid #f59e0b;
+    }
+
+    body.landscape-overlay .ticker-label {
+      font-size: 0.78rem;
+      color: #fbbf24;
+      letter-spacing: 0.7px;
+    }
+
+    body.landscape-overlay .ticker-content {
+      font-size: 0.9rem;
+      color: #ffffff;
+    }
+
+    body.landscape-overlay #overlay-top-record {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin-bottom: 0;
+      padding: 4px 10px;
+      min-height: 28px;
+      border-radius: 6px;
+      background: rgba(10, 14, 20, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-left: 4px solid #38bdf8;
+    }
+
+    body.landscape-overlay .record-label {
+      font-size: 0.78rem;
+      color: #38bdf8;
+      letter-spacing: 0.7px;
+    }
+
+    body.landscape-overlay .record-content {
+      font-size: 0.86rem;
+      gap: 6px;
+    }
+
+    body.landscape-overlay .rec-username {
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    body.landscape-overlay .rec-char {
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    body.landscape-overlay .rec-ws {
+      font-size: 0.76rem;
+      padding: 1px 6px;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+
+    body.landscape-overlay .match-box {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: stretch;
+      gap: 6px;
+      min-height: 0;
+      margin-bottom: 0;
+      padding: 4px;
+      border-radius: 8px;
+      background: rgba(10, 14, 20, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+
+    body.landscape-overlay .player-slot {
+      flex-direction: row-reverse;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      min-height: 54px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border-left-width: 4px;
+    }
+
+    body.landscape-overlay .player-slot.fast,
+    body.landscape-overlay .player-slot.vvip {
+      background: linear-gradient(90deg, rgba(147, 51, 234, 0.25) 0%, rgba(20, 26, 36, 0.88) 70%);
+      border-left: 4px solid #a855f7;
+    }
+
+    body.landscape-overlay .player-slot.vip {
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.17) 0%, rgba(20, 26, 36, 0.88) 70%);
+      border-left: 4px solid #facc15;
+    }
+
+    body.landscape-overlay .player-slot.free {
+      background: rgba(30, 41, 59, 0.65);
+      border-left: 4px solid #64748b;
+    }
+
+    body.landscape-overlay #slot-p2 {
+      border-left: none;
+      border-right-width: 4px;
+    }
+
+    body.landscape-overlay #slot-p2.fast,
+    body.landscape-overlay #slot-p2.vvip {
+      background: linear-gradient(270deg, rgba(147, 51, 234, 0.25) 0%, rgba(20, 26, 36, 0.88) 70%);
+      border-left: none;
+      border-right: 4px solid #a855f7;
+    }
+
+    body.landscape-overlay #slot-p2.vip {
+      background: linear-gradient(270deg, rgba(234, 179, 8, 0.17) 0%, rgba(20, 26, 36, 0.88) 70%);
+      border-left: none;
+      border-right: 4px solid #facc15;
+    }
+
+    body.landscape-overlay #slot-p2.free {
+      background: rgba(30, 41, 59, 0.65);
+      border-left: none;
+      border-right: 4px solid #64748b;
+    }
+
+    body.landscape-overlay .p-info-p1 {
+      align-items: flex-end;
+      text-align: right;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    body.landscape-overlay .p-info-p2 {
+      align-items: flex-start;
+      text-align: left;
+      gap: 1px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    body.landscape-overlay .p-header-line {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      width: 100%;
+    }
+
+    body.landscape-overlay .p-header-line-p2 {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 2px;
+      width: 100%;
+    }
+
+    body.landscape-overlay .p-role-tag {
+      font-size: 0.66rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      line-height: 1.2;
+    }
+
+    body.landscape-overlay .p-name {
+      max-width: 100%;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+      line-height: 1.15;
+    }
+
+    body.landscape-overlay .p-char {
+      max-width: 100%;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      line-height: 1.15;
+    }
+
+    body.landscape-overlay .p-right,
+    body.landscape-overlay .p-left-p2 {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    body.landscape-overlay .p-ws {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    body.landscape-overlay .p-ticket {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    body.landscape-overlay .p-ticket b {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    body.landscape-overlay .vs-tag {
+      align-self: center;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    body.landscape-overlay .queue-section {
+      grid-column: 1 / -1;
+      grid-row: 4;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(10, 14, 20, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    body.landscape-overlay .queue-title {
+      font-size: 0.82rem;
+      font-weight: 900;
+      margin-bottom: 5px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    body.landscape-overlay .queue-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr);
+      gap: 8px;
+      min-height: 0;
+      overflow: hidden;
+      padding-right: 0;
+    }
+
+    body.landscape-overlay .queue-column {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 5px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 6px;
+    }
+
+    body.landscape-overlay .queue-column::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    body.landscape-overlay .queue-column::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 2px;
+    }
+
+    body.landscape-overlay .queue-column::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 2px;
+    }
+
+    body.landscape-overlay .tier-section,
+    body.landscape-overlay .tier-section.fast,
+    body.landscape-overlay .tier-section.vvip,
+    body.landscape-overlay .tier-section.vip,
+    body.landscape-overlay .tier-section.free,
+    body.landscape-overlay .tier-section.vipfree {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+      gap: 3px;
+    }
+
+    body.landscape-overlay .tier-header {
+      padding: 3px 8px;
+      font-size: 0.76rem;
+      border-radius: 4px;
+    }
+
+    body.landscape-overlay .th-ticket {
+      font-size: 0.72rem;
+      min-width: 30px;
+    }
+
+    body.landscape-overlay .queue-row {
+      padding: 4px 8px;
+      border-radius: 5px;
+      min-height: 30px;
+    }
+
+    body.landscape-overlay .queue-row.fast,
+    body.landscape-overlay .queue-row.vvip {
+      border-left-color: #c084fc;
+      background: linear-gradient(90deg, rgba(168, 85, 247, 0.2) 0%, rgba(30, 41, 59, 0.65) 100%);
+    }
+
+    body.landscape-overlay .queue-row.vip {
+      border-left-color: #facc15;
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.13) 0%, rgba(30, 41, 59, 0.65) 100%);
+    }
+
+    body.landscape-overlay .queue-row.free {
+      border-left-color: #94a3b8;
+      background: rgba(30, 41, 59, 0.55);
+    }
+
+    body.landscape-overlay .q-idx {
+      font-size: 0.84rem;
+      min-width: 26px;
+    }
+
+    body.landscape-overlay .q-name {
+      font-size: 0.94rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    body.landscape-overlay .q-sep {
+      color: rgba(255, 255, 255, 0.35);
+      margin: 0 2px;
+    }
+
+    body.landscape-overlay .q-char {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    body.landscape-overlay .q-note {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #fde68a;
+      white-space: nowrap;
+    }
+
+    body.landscape-overlay .q-right {
+      gap: 5px;
+      margin-left: 8px;
+    }
+
+    body.landscape-overlay .q-badge {
+      font-size: 0.68rem;
+      padding: 1px 5px;
+    }
+
+    body.landscape-overlay .q-ticket {
+      font-size: 0.86rem;
+      padding: 1px 7px;
+      min-width: 28px;
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.38);
+    }
+
+    body.landscape-overlay .empty-queue {
+      grid-column: 1 / -1;
+      padding: 18px 0;
+    }
+
+    body.landscape-overlay .free-closed-banner {
+      margin-top: 5px;
+      padding: 4px 10px;
+      font-size: 0.92rem;
+      letter-spacing: 1.8px;
+      border-width: 1px;
+      border-radius: 6px;
+      animation: none;
+      box-shadow: 0 2px 10px rgba(220, 38, 38, 0.45);
+    }
+
+    @media (max-width: 679px) {
+      body.landscape-overlay .mobile-frame {
+        max-height: none;
+        padding: 8px;
+      }
+
+      body.landscape-overlay .match-box {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      body.landscape-overlay .queue-list {
+        grid-template-columns: minmax(0, 1fr);
+        overflow-y: auto;
+      }
+
+      body.landscape-overlay .queue-column {
+        overflow-y: visible;
+      }
+    }
+
   </style>
 </head>
 
-<body>
+<body class="<?= $overlayLayoutClass ?>">
 <?php
 $sidebarActive = 'overlay';
 include __DIR__ . '/includes/sidebar.php';
@@ -1109,12 +1583,14 @@ include __DIR__ . '/includes/sidebar.php';
       if (!wrap || !container) return;
 
       const currentText = wrap.innerText || wrap.textContent || '';
+      const containerWidth = container.clientWidth || 0;
       // JIKA ANIMASI SUDAH BERJALAN DENGAN TEKS YANG SAMA: JANGAN DI-RESET!
       // Ini mencegah glitch teks melompat/berhenti saat ada pembaruan data live.
-      if (wrap._marqueeAnim && wrap._marqueeText === currentText) {
+      if (wrap._marqueeAnim && wrap._marqueeText === currentText && wrap._marqueeContainerWidth === containerWidth) {
         return;
       }
       wrap._marqueeText = currentText;
+      wrap._marqueeContainerWidth = containerWidth;
 
       if (wrap._marqueeAnim) {
         try { wrap._marqueeAnim.cancel(); } catch (e) { }
@@ -1262,6 +1738,23 @@ include __DIR__ . '/includes/sidebar.php';
         }));
       };
 
+      const emptyRecList = () => ([
+        { rank: 1, name: '-', char: '-', ws: 0 },
+        { rank: 2, name: '-', char: '-', ws: 0 },
+        { rank: 3, name: '-', char: '-', ws: 0 }
+      ]);
+
+      const isCloned1v1List = (teamList, soloList) => {
+        if (!Array.isArray(teamList) || !Array.isArray(soloList)) return false;
+        const activeTeam = teamList.filter(r => r && r.name && r.name !== '-' && Number(r.ws) > 0);
+        if (activeTeam.length === 0) return false;
+        if (!activeTeam.every(r => !String(r.char || '').includes('/'))) return false;
+        return activeTeam.every((r, idx) => {
+          const s = soloList[idx];
+          return s && s.name === r.name && Number(s.ws) === Number(r.ws) && formatChar(s.char) === formatChar(r.char);
+        });
+      };
+
       if (!Array.isArray(st.topRecords1v1) || st.topRecords1v1.length < 3) {
         st.topRecords1v1 = normalizeRecList(st.topRecordsSolo || st.topRecords);
       } else {
@@ -1274,11 +1767,17 @@ include __DIR__ . '/includes/sidebar.php';
       } else {
         st.topRecordsDuo = normalizeRecList(st.topRecordsDuo);
       }
+      if (isCloned1v1List(st.topRecordsDuo, st.topRecords1v1)) {
+        st.topRecordsDuo = emptyRecList();
+      }
 
       if (!Array.isArray(st.topRecordsTim) || st.topRecordsTim.length < 3) {
         st.topRecordsTim = normalizeRecList(st.topRecordsTrio || st.topRecordsTim);
       } else {
         st.topRecordsTim = normalizeRecList(st.topRecordsTim);
+      }
+      if (isCloned1v1List(st.topRecordsTim, st.topRecords1v1)) {
+        st.topRecordsTim = emptyRecList();
       }
       st.topRecordsTrio = st.topRecordsTim;
 
@@ -1289,8 +1788,16 @@ include __DIR__ . '/includes/sidebar.php';
       st.topRecords = activeRecList;
       st.topRecord = st.topRecords[0];
 
+      if (typeof st.topWsOverlayAuto !== 'boolean') {
+        st.topWsOverlayAuto = true;
+      }
+
       if (!st.topWsOverlay || typeof st.topWsOverlay !== 'object') {
-        st.topWsOverlay = { '1v1': true, 'DUO': true, 'TIM': true };
+        st.topWsOverlay = {
+          '1v1': st.masterMode === '1v1',
+          'DUO': st.masterMode === 'DUO',
+          'TIM': st.masterMode === 'TIM'
+        };
       }
 
       if (typeof st.vipConsecutiveCount !== 'number' || isNaN(st.vipConsecutiveCount) || st.vipConsecutiveCount < 0) {
@@ -1363,8 +1870,62 @@ include __DIR__ . '/includes/sidebar.php';
       return result;
     }
 
+    function setArenaCharText(charEl, charText, isLandscape) {
+      if (!charEl) return;
+      charEl.innerText = charText;
+      charEl.title = charText;
+      if (isLandscape) {
+        charEl.style.fontSize = charText.length > 42 ? '0.78rem' : '';
+      } else if (charText.length > 25) {
+        charEl.style.fontSize = '0.70rem';
+      } else if (charText.length > 18) {
+        charEl.style.fontSize = '0.75rem';
+      } else {
+        charEl.style.fontSize = '';
+      }
+    }
+
+    function createQueueRowElement(idx, player) {
+      const pTierLabel = getTierLabel(player.type);
+      const rowCls = getTierCls(player.type);
+      const noteText = getPlayerNoteText(player);
+      const row = document.createElement('div');
+      row.className = `queue-row ${rowCls}`;
+      row.innerHTML = `
+        <div class="q-left">
+          <div class="q-text-wrap">
+            <span class="q-idx">#${idx}</span>
+            <span class="q-name">${escapeHtml(player.name)}</span>
+            <span class="q-sep">|</span>
+            <span class="q-char">${escapeHtml(formatPlayerChar(player))}</span>
+            ${noteText ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(noteText)}</span>` : ''}
+          </div>
+        </div>
+        <div class="q-right">
+          <span class="q-badge ${rowCls}">${pTierLabel}</span>
+          <span class="q-ticket">${player.matchesLeft}</span>
+        </div>
+      `;
+      return row;
+    }
+
+    function buildTierHeaderHtml(label, count, statusTagHtml, emptyInlineHtml) {
+      return `
+        <div class="tier-header ${label === 'SROBOT' ? 'fast' : (label === 'VIP & FREE' ? 'vipfree' : label.toLowerCase())}">
+          <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+            <span>${label}</span>
+            ${statusTagHtml || ''}
+            <span>(${count})</span>
+            ${emptyInlineHtml || ''}
+          </div>
+          <span class="th-ticket">MATCH</span>
+        </div>
+      `;
+    }
+
     function renderOverlay() {
       if (!state) return;
+      const isLandscapeOverlay = document.body.classList.contains('landscape-overlay');
 
       // Announcement Ticker (NOTE)
       const tickerEl = document.getElementById('overlay-ticker');
@@ -1391,10 +1952,16 @@ include __DIR__ . '/includes/sidebar.php';
       const recordLabel = document.getElementById('record-label') || document.querySelector('.record-label');
       const recContent = document.getElementById('record-text');
 
-      const enabledModes = ['1v1', 'DUO', 'TIM'].filter(m => {
-        if (!state.topWsOverlay || typeof state.topWsOverlay !== 'object') return true;
-        return state.topWsOverlay[m] !== false;
-      });
+      const rawMasterMode = String(state.masterMode || '1v1').toUpperCase();
+      const activeMasterMode = rawMasterMode === 'DUO' ? 'DUO' : ((rawMasterMode === 'TIM' || rawMasterMode === 'TRIO') ? 'TIM' : '1v1');
+      const isAutoTopWs = state.topWsOverlayAuto !== false;
+      const orderedModes = [activeMasterMode, ...['1v1', 'DUO', 'TIM'].filter(m => m !== activeMasterMode)];
+      const enabledModes = isAutoTopWs
+        ? [activeMasterMode]
+        : orderedModes.filter(m => {
+            if (!state.topWsOverlay || typeof state.topWsOverlay !== 'object') return m === activeMasterMode;
+            return state.topWsOverlay[m] !== false;
+          });
 
       if (enabledModes.length === 0) {
         if (topRecordEl) topRecordEl.style.display = 'none';
@@ -1471,16 +2038,7 @@ include __DIR__ . '/includes/sidebar.php';
         p1RoleTag.innerText = rawT1;
 
         p1Name.innerText = state.p1.name;
-        const fChar1 = formatPlayerChar(state.p1);
-        p1Char.innerText = fChar1;
-        p1Char.title = fChar1;
-        if (fChar1.length > 25) {
-          p1Char.style.fontSize = '0.70rem';
-        } else if (fChar1.length > 18) {
-          p1Char.style.fontSize = '0.75rem';
-        } else {
-          p1Char.style.fontSize = '';
-        }
+        setArenaCharText(p1Char, formatPlayerChar(state.p1), isLandscapeOverlay);
         p1Ws.innerText = state.p1.ws || 0;
 
         // Match: 1+1 lalu 5 detik otomatis terjumlah jadi 2
@@ -1529,16 +2087,7 @@ include __DIR__ . '/includes/sidebar.php';
         p2RoleTag.innerText = rawT2;
 
         p2Name.innerText = state.p2.name;
-        const fChar2 = formatPlayerChar(state.p2);
-        p2Char.innerText = fChar2;
-        p2Char.title = fChar2;
-        if (fChar2.length > 25) {
-          p2Char.style.fontSize = '0.70rem';
-        } else if (fChar2.length > 18) {
-          p2Char.style.fontSize = '0.75rem';
-        } else {
-          p2Char.style.fontSize = '';
-        }
+        setArenaCharText(p2Char, formatPlayerChar(state.p2), isLandscapeOverlay);
         p2Ws.innerText = state.p2.ws || 0;
 
         // Match: 1+1 lalu 5 detik otomatis terjumlah jadi 2
@@ -1575,6 +2124,15 @@ include __DIR__ . '/includes/sidebar.php';
       const qSectionTitle = document.getElementById('queue-section-title');
       const qContainer = document.getElementById('queue-list');
       const qTotal = document.getElementById('queue-total-count');
+      const createQueueColumns = () => {
+        qContainer.innerHTML = '';
+        const premiumColumn = document.createElement('div');
+        premiumColumn.className = 'queue-column queue-column-premium';
+        const freeColumn = document.createElement('div');
+        freeColumn.className = 'queue-column queue-column-free';
+        qContainer.append(premiumColumn, freeColumn);
+        return { premiumColumn, freeColumn };
+      };
 
       if (isSavedMode) {
         if (qSectionTitle) qSectionTitle.innerText = 'LIST TABUNGAN';
@@ -1587,11 +2145,11 @@ include __DIR__ . '/includes/sidebar.php';
         if (sList.length === 0) {
           qContainer.innerHTML = '<div class="empty-queue">(Tabungan Kosong)</div>';
         } else {
-          qContainer.innerHTML = '';
           let globalSavedIdx = 0;
 
-          // SROBOT (SB) tetap dipisahkan section-nya jika ada
           const fastSaved = sList.filter(p => getTierLabel(p.type) === 'SB');
+          const vipSaved = sList.filter(p => getTierLabel(p.type) === 'VIP');
+          const freeSaved = sList.filter(p => getTierLabel(p.type) === 'FREE');
           const vipFreeSaved = sList.filter(p => getTierLabel(p.type) !== 'SB');
 
           const savedSections = [];
@@ -1603,60 +2161,48 @@ include __DIR__ . '/includes/sidebar.php';
               players: fastSaved
             });
           }
-          savedSections.push({
-            key: 'VIPFREE',
-            label: 'VIP & FREE',
-            cls: 'vipfree',
-            players: vipFreeSaved
-          });
+          if (isLandscapeOverlay) {
+            savedSections.push(
+              { key: 'VIP', label: 'VIP', cls: 'vip', players: vipSaved },
+              { key: 'FREE', label: 'FREE', cls: 'free', players: freeSaved }
+            );
+          } else {
+            savedSections.push({
+              key: 'VIPFREE',
+              label: 'VIP & FREE',
+              cls: 'vipfree',
+              players: vipFreeSaved
+            });
+          }
 
+          const queueColumns = isLandscapeOverlay ? createQueueColumns() : null;
+          if (!isLandscapeOverlay) qContainer.innerHTML = '';
           savedSections.forEach(sec => {
             if (sec.players.length === 0 && sec.key === 'SROBOT') return;
 
             const tierDiv = document.createElement('div');
             tierDiv.className = `tier-section ${sec.cls}`;
-            tierDiv.innerHTML = `
-              <div class="tier-header ${sec.cls}">
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <span>${sec.label}</span>
-                  <span>(${sec.players.length})</span>
-                </div>
-                <span class="th-ticket">MATCH</span>
-              </div>
-            `;
+            const inlineEmpty = (isLandscapeOverlay && sec.players.length === 0) ? '<span class="tier-inline-empty">KOSONG</span>' : '';
+            tierDiv.innerHTML = buildTierHeaderHtml(sec.label, sec.players.length, '', inlineEmpty);
 
             if (sec.players.length === 0) {
-              const emptyDiv = document.createElement('div');
-              emptyDiv.className = 'tier-empty';
-              emptyDiv.innerText = '(Kosong)';
-              tierDiv.appendChild(emptyDiv);
+              if (!isLandscapeOverlay) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'tier-empty';
+                emptyDiv.innerText = '(Kosong)';
+                tierDiv.appendChild(emptyDiv);
+              }
             } else {
               sec.players.forEach(p => {
                 globalSavedIdx++;
-                const pTierLabel = getTierLabel(p.type);
-                const rowCls = getTierCls(p.type);
-                const row = document.createElement('div');
-                row.className = `queue-row ${rowCls}`;
-                row.innerHTML = `
-                  <div class="q-left">
-                    <div class="q-text-wrap">
-                      <span class="q-idx">#${globalSavedIdx}</span>
-                      <span class="q-name">${escapeHtml(p.name)}</span>
-                      <span class="q-sep">|</span>
-                      <span class="q-char">${escapeHtml(formatPlayerChar(p))}</span>
-                      ${getPlayerNoteText(p) ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(getPlayerNoteText(p))}</span>` : ''}
-                    </div>
-                  </div>
-                  <div class="q-right">
-                    <span class="q-badge ${rowCls}">${pTierLabel}</span>
-                    <span class="q-ticket">${p.matchesLeft}</span>
-                  </div>
-                `;
-                tierDiv.appendChild(row);
+                tierDiv.appendChild(createQueueRowElement(globalSavedIdx, p));
               });
             }
 
-            qContainer.appendChild(tierDiv);
+            const targetColumn = isLandscapeOverlay
+              ? (sec.key === 'FREE' ? queueColumns.freeColumn : queueColumns.premiumColumn)
+              : qContainer;
+            targetColumn.appendChild(tierDiv);
           });
         }
       } else {
@@ -1692,105 +2238,61 @@ include __DIR__ . '/includes/sidebar.php';
         if (qList.length === 0) {
           qContainer.innerHTML = `<div class="empty-queue">(Antrean ${queueMode} Kosong)</div>`;
         } else {
-          qContainer.innerHTML = '';
+          const queueColumns = isLandscapeOverlay ? createQueueColumns() : null;
+          if (!isLandscapeOverlay) qContainer.innerHTML = '';
           let globalIdx = 0;
 
           // 1. Section SROBOT (SB)
           const rawStatusFast = (state.tierStatus && (state.tierStatus['SROBOT'] || state.tierStatus['SROBOT++'] || state.tierStatus['FAST'] || state.tierStatus['VVIP'])) || 'AKTIF';
           const fastClosed = isTierClosed(rawStatusFast);
-          const statusClassFast = fastClosed ? 'closed' : '';
+          const fastStatusTag = fastClosed ? '<span class="tier-status-tag closed">TUTUP</span>' : '';
+          const fastInlineEmpty = (isLandscapeOverlay && fastPlayers.length === 0) ? '<span class="tier-inline-empty">KOSONG</span>' : '';
 
           const fastSec = document.createElement('div');
           fastSec.className = 'tier-section fast';
-          fastSec.innerHTML = `
-            <div class="tier-header fast">
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span>SROBOT</span>
-              ${fastClosed ? `<span class="tier-status-tag ${statusClassFast}">TUTUP</span>` : ''}
-                <span>(${fastPlayers.length})</span>
-              </div>
-              <span class="th-ticket">MATCH</span>
-            </div>
-          `;
+          fastSec.innerHTML = buildTierHeaderHtml('SROBOT', fastPlayers.length, fastStatusTag, fastInlineEmpty);
 
           if (fastPlayers.length === 0) {
-            const emptyDiv = document.createElement('div');
-            emptyDiv.className = 'tier-empty';
-            emptyDiv.innerText = '(Kosong)';
-            fastSec.appendChild(emptyDiv);
+            if (!isLandscapeOverlay) {
+              const emptyDiv = document.createElement('div');
+              emptyDiv.className = 'tier-empty';
+              emptyDiv.innerText = '(Kosong)';
+              fastSec.appendChild(emptyDiv);
+            }
           } else {
             fastPlayers.forEach(p => {
               globalIdx++;
-              const row = document.createElement('div');
-              row.className = 'queue-row fast';
-              row.innerHTML = `
-                <div class="q-left">
-                  <div class="q-text-wrap">
-                    <span class="q-idx">#${globalIdx}</span>
-                    <span class="q-name">${escapeHtml(p.name)}</span>
-                    <span class="q-sep">|</span>
-                    <span class="q-char">${escapeHtml(formatPlayerChar(p))}</span>
-                    ${getPlayerNoteText(p) ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(getPlayerNoteText(p))}</span>` : ''}
-                  </div>
-                </div>
-                <div class="q-right">
-                  <span class="q-badge fast">SB</span>
-                  <span class="q-ticket">${p.matchesLeft}</span>
-                </div>
-              `;
-              fastSec.appendChild(row);
+              fastSec.appendChild(createQueueRowElement(globalIdx, p));
             });
           }
-          qContainer.appendChild(fastSec);
+          (isLandscapeOverlay ? queueColumns.premiumColumn : qContainer).appendChild(fastSec);
 
           const appendTierSection = (tier, players) => {
             const tierSection = document.createElement('div');
             tierSection.className = `tier-section ${tier.toLowerCase()}`;
             const rawStatus = (state.tierStatus && state.tierStatus[tier]) || 'AKTIF';
-            const isClosed = tier === 'VIP' && isTierClosed(rawStatus);
+            const isClosed = (tier === 'VIP' || tier === 'FREE') && isTierClosed(rawStatus);
             const statusTag = isClosed ? '<span class="tier-status-tag closed">TUTUP</span>' : '';
-            tierSection.innerHTML = `
-              <div class="tier-header ${tier.toLowerCase()}">
-                <div style="display:flex; align-items:center; gap:6px;">
-                  <span>${tier}</span>
-                  ${statusTag}
-                  <span>(${players.length})</span>
-                </div>
-                <span class="th-ticket">MATCH</span>
-              </div>
-            `;
+            const inlineEmpty = (isLandscapeOverlay && players.length === 0) ? '<span class="tier-inline-empty">KOSONG</span>' : '';
+            tierSection.innerHTML = buildTierHeaderHtml(tier, players.length, statusTag, inlineEmpty);
 
             if (players.length === 0) {
-              const emptyDiv = document.createElement('div');
-              emptyDiv.className = 'tier-empty';
-              emptyDiv.innerText = '(Kosong)';
-              tierSection.appendChild(emptyDiv);
+              if (!isLandscapeOverlay) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'tier-empty';
+                emptyDiv.innerText = '(Kosong)';
+                tierSection.appendChild(emptyDiv);
+              }
             } else {
               players.forEach(p => {
                 const queuePosition = qList.findIndex(item => String(item.id) === String(p.id)) + 1;
-                const pTierLabel = getTierLabel(p.type);
-                const rowCls = getTierCls(p.type);
-                const row = document.createElement('div');
-                row.className = `queue-row ${rowCls}`;
-                row.innerHTML = `
-                  <div class="q-left">
-                    <div class="q-text-wrap">
-                      <span class="q-idx">#${queuePosition}</span>
-                      <span class="q-name">${escapeHtml(p.name)}</span>
-                      <span class="q-sep">|</span>
-                      <span class="q-char">${escapeHtml(formatPlayerChar(p))}</span>
-                      ${getPlayerNoteText(p) ? `<span class="q-sep">|</span><span class="q-note">${escapeHtml(getPlayerNoteText(p))}</span>` : ''}
-                    </div>
-                  </div>
-                  <div class="q-right">
-                    <span class="q-badge ${rowCls}">${pTierLabel}</span>
-                    <span class="q-ticket">${p.matchesLeft}</span>
-                  </div>
-                `;
-                tierSection.appendChild(row);
+                tierSection.appendChild(createQueueRowElement(queuePosition, p));
               });
             }
-            qContainer.appendChild(tierSection);
+            const targetColumn = isLandscapeOverlay
+              ? (tier === 'FREE' ? queueColumns.freeColumn : queueColumns.premiumColumn)
+              : qContainer;
+            targetColumn.appendChild(tierSection);
           };
 
           appendTierSection('VIP', interleavedVipFree.filter(p => getTierLabel(p.type) === 'VIP'));
@@ -1840,55 +2342,104 @@ include __DIR__ . '/includes/sidebar.php';
 
     // Auto-Scroll: Scroll ke bawah -> Berhenti 3 dtk -> Langsung JUMP kembali ke paling atas
     let autoScrollTimer = null;
-    let isUserInteracting = false;
+    const autoScrollStates = new Map();
+
+    function getAutoScrollTargets() {
+      const container = document.getElementById('queue-list');
+      if (!container) return [];
+      if (document.body.classList.contains('landscape-overlay')) {
+        const columns = [];
+        const premiumCol = container.querySelector('.queue-column-premium');
+        const freeCol = container.querySelector('.queue-column-free');
+        if (premiumCol) columns.push({ key: 'premium', el: premiumCol });
+        if (freeCol) columns.push({ key: 'free', el: freeCol });
+        if (columns.length > 0) return columns;
+      }
+      return [{ key: 'portrait', el: container }];
+    }
+
+    function bindAutoScrollEvents(el, scrollState) {
+      if (!el || el.dataset.autoScrollBound === '1') return;
+      el.dataset.autoScrollBound = '1';
+      el.addEventListener('mouseenter', () => { scrollState.isInteracting = true; });
+      el.addEventListener('mouseleave', () => {
+        scrollState.isInteracting = false;
+        scrollState.currentScrollY = el.scrollTop;
+      });
+      el.addEventListener('touchstart', () => { scrollState.isInteracting = true; }, { passive: true });
+      el.addEventListener('touchend', () => {
+        setTimeout(() => {
+          scrollState.isInteracting = false;
+          scrollState.currentScrollY = el.scrollTop;
+        }, 2000);
+      }, { passive: true });
+    }
 
     function startSmartAutoScroll() {
-      const container = document.getElementById('queue-list');
-      if (!container) return;
+      const targets = getAutoScrollTargets();
+      if (!targets.length) return;
 
-      // Jika scroll timer sudah aktif berjalan, jangan bunuh & reset ke atas agar tidak glitch freeze
+      targets.forEach(({ key, el }) => {
+        let scrollState = autoScrollStates.get(key);
+        if (!scrollState) {
+          scrollState = { stateMode: 'paused_at_top', pauseTicks: 60, currentScrollY: 0, isInteracting: false };
+          autoScrollStates.set(key, scrollState);
+        }
+        const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+        if (maxScroll <= 4) {
+          scrollState.stateMode = 'paused_at_top';
+          scrollState.pauseTicks = 60;
+          scrollState.currentScrollY = 0;
+          el.scrollTop = 0;
+        } else {
+          scrollState.currentScrollY = Math.min(scrollState.currentScrollY, maxScroll);
+          el.scrollTop = Math.round(scrollState.currentScrollY);
+        }
+        bindAutoScrollEvents(el, scrollState);
+      });
+
       if (autoScrollTimer) return;
 
-      let stateMode = 'paused_at_top'; // 'paused_at_top', 'scrolling', 'paused_at_bottom'
-      let pauseTicks = 60; // 3 detik awal di posisi atas (60 * 50ms = 3000ms)
-      let currentScrollY = container.scrollTop || 0;
-
       autoScrollTimer = setInterval(() => {
-        if (isUserInteracting) return;
-        const maxScroll = container.scrollHeight - container.clientHeight;
-        if (maxScroll <= 4) return;
+        const activeTargets = getAutoScrollTargets();
+        activeTargets.forEach(({ key, el }) => {
+          let scrollState = autoScrollStates.get(key);
+          if (!scrollState) {
+            scrollState = { stateMode: 'paused_at_top', pauseTicks: 60, currentScrollY: el.scrollTop || 0, isInteracting: false };
+            autoScrollStates.set(key, scrollState);
+          }
+          bindAutoScrollEvents(el, scrollState);
+          if (scrollState.isInteracting) return;
 
-        if (pauseTicks > 0) {
-          pauseTicks--;
-          if (pauseTicks === 0) {
-            if (stateMode === 'paused_at_top') {
-              stateMode = 'scrolling';
-            } else if (stateMode === 'paused_at_bottom') {
-              // LANGSUNG JUMP KE PALING ATAS! (bukan scroll balik)
-              currentScrollY = 0;
-              container.scrollTop = 0;
-              stateMode = 'paused_at_top';
-              pauseTicks = 60; // Tahan 3 detik di paling atas
+          const maxScroll = el.scrollHeight - el.clientHeight;
+          if (maxScroll <= 4) return;
+
+          if (scrollState.pauseTicks > 0) {
+            scrollState.pauseTicks--;
+            if (scrollState.pauseTicks === 0) {
+              if (scrollState.stateMode === 'paused_at_top') {
+                scrollState.stateMode = 'scrolling';
+              } else if (scrollState.stateMode === 'paused_at_bottom') {
+                scrollState.currentScrollY = 0;
+                el.scrollTop = 0;
+                scrollState.stateMode = 'paused_at_top';
+                scrollState.pauseTicks = 60;
+              }
+            }
+            return;
+          }
+
+          if (scrollState.stateMode === 'scrolling') {
+            scrollState.currentScrollY += 1;
+            el.scrollTop = Math.round(scrollState.currentScrollY);
+
+            if (el.scrollTop >= maxScroll - 1 || scrollState.currentScrollY >= maxScroll) {
+              scrollState.stateMode = 'paused_at_bottom';
+              scrollState.pauseTicks = 60;
             }
           }
-          return;
-        }
-
-        if (stateMode === 'scrolling') {
-          currentScrollY += 1;
-          container.scrollTop = Math.round(currentScrollY);
-
-          if (container.scrollTop >= maxScroll - 1 || currentScrollY >= maxScroll) {
-            stateMode = 'paused_at_bottom';
-            pauseTicks = 60; // Tahan 3 detik di bawah
-          }
-        }
+        });
       }, 50);
-
-      container.onmouseenter = () => { isUserInteracting = true; };
-      container.onmouseleave = () => { isUserInteracting = false; currentScrollY = container.scrollTop; };
-      container.ontouchstart = () => { isUserInteracting = true; };
-      container.ontouchend = () => { setTimeout(() => { isUserInteracting = false; currentScrollY = container.scrollTop; }, 2000); };
     }
 
     // Cloud Realtime Sync (MQTT over WebSockets) + MySQL DB API + Local BroadcastChannel
@@ -1915,7 +2466,7 @@ include __DIR__ . '/includes/sidebar.php';
       if (typeof APP_BASE_URL === 'string' && APP_BASE_URL.startsWith('/')) {
         return `${window.location.origin}${APP_BASE_URL}`;
       }
-      let p = window.location.pathname.replace(/\/(index|admin|overlay)(\.(html|php))?$/i, '/').replace(/\/admin\/?$/i, '/');
+      let p = window.location.pathname.replace(/\/(index|admin|overlay|overlay-landscape)(\.(html|php))?$/i, '/').replace(/\/admin\/?$/i, '/');
       if (!p.endsWith('/')) p += '/';
       return `${window.location.origin}${p}`;
     }

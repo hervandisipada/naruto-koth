@@ -1,8 +1,186 @@
 {
-  "p1": null,
+  "p1": {
+    "id": "1795844930162",
+    "name": "Yoppi",
+    "char": "Mitsuki",
+    "ulti": "Teknik Petapa: Petir Ular Agung - Ular Putih",
+    "matchesLeft": 7,
+    "ws": 1,
+    "type": "VIP",
+    "ticketMode": "1v1"
+  },
   "p2": null,
   "queue": [],
-  "saved": [],
+  "saved": [
+    {
+      "id": "1795845120800",
+      "name": "Anti gores",
+      "char": "-",
+      "ulti": "Susanoo",
+      "matchesLeft": 5,
+      "ws": 0,
+      "type": "VIP",
+      "ticketMode": "1v1",
+      "savedAt": 1795847131383
+    },
+    {
+      "id": "1794316804874",
+      "name": "Desyang",
+      "char": "-",
+      "matchesLeft": 10,
+      "ws": 0,
+      "type": "VIP",
+      "savedAt": 1794316804874,
+      "ulti": "-",
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1794315787831",
+      "name": "Dexv",
+      "char": "-",
+      "matchesLeft": 1,
+      "ws": 0,
+      "type": "VIP",
+      "savedAt": 1794315787831,
+      "ulti": "-",
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1794474281688",
+      "name": "Freqqy",
+      "char": "-",
+      "matchesLeft": 2,
+      "ws": 0,
+      "type": "VIP",
+      "savedAt": 1794474281688,
+      "ulti": "-",
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1794475963248",
+      "name": "Hnko",
+      "char": "-",
+      "matchesLeft": 13,
+      "ws": 0,
+      "type": "VIP",
+      "savedAt": 1794475963248,
+      "ulti": "-",
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1794475083145",
+      "name": "Ini yg ori",
+      "char": "-",
+      "matchesLeft": 1,
+      "ws": 0,
+      "type": "VIP",
+      "bonusBase": 1,
+      "bonusAnimUntil": 1794832251699,
+      "savedAt": 1794832738965,
+      "ulti": "-",
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1796046196838",
+      "name": "Kaaaa",
+      "char": "-",
+      "matchesLeft": 1,
+      "ws": 0,
+      "type": "VIP",
+      "queueOrder": 1796047493775,
+      "bonusBase": 0,
+      "bonusAnimUntil": 1796047371315,
+      "savedAt": 1796047550911,
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1794310961321",
+      "name": "Ndy",
+      "char": "-",
+      "matchesLeft": 4,
+      "ws": 0,
+      "type": "VIP",
+      "savedAt": 1794310961321,
+      "ulti": "-",
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1795615907371",
+      "name": "one.",
+      "char": "-",
+      "matchesLeft": 2,
+      "ws": 0,
+      "type": "VIP",
+      "savedAt": 1795616398201,
+      "ulti": "-",
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1795437345553",
+      "name": "rh",
+      "char": "-",
+      "matchesLeft": 1,
+      "ws": 0,
+      "type": "VIP",
+      "bonusBase": 0,
+      "bonusAnimUntil": 1795616660475,
+      "ulti": "-",
+      "ticketMode": "1v1",
+      "savedAt": 1795783996178
+    },
+    {
+      "id": "pnd_1795847005178",
+      "name": "shanz",
+      "char": "-",
+      "ulti": "Gen Hokage Pertama",
+      "matchesLeft": 2,
+      "ws": 0,
+      "type": "VIP",
+      "ticketMode": "1v1",
+      "registeredAt": 1795847005178,
+      "status": "APPROVED",
+      "giftConfirmed": false,
+      "savedAt": 1795848531520
+    },
+    {
+      "id": "1796046399824",
+      "name": "Shougo",
+      "char": "-",
+      "matchesLeft": 1,
+      "ws": 0,
+      "type": "VIP",
+      "queueOrder": 1796048545383,
+      "bonusBase": 0,
+      "bonusAnimUntil": 1796048362590,
+      "savedAt": 1796048727800,
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1794475325264",
+      "name": "Yayaa",
+      "char": "-",
+      "matchesLeft": 2,
+      "ws": 0,
+      "type": "VIP",
+      "bonusBase": 3,
+      "bonusAnimUntil": 1794727917017,
+      "savedAt": 1794729531721,
+      "ulti": "-",
+      "ticketMode": "1v1"
+    },
+    {
+      "id": "1795844930162",
+      "name": "Yoppi",
+      "char": "-",
+      "ulti": "Teknik Petapa: Petir Ular Agung - Ular Putih",
+      "matchesLeft": 3,
+      "ws": 0,
+      "type": "VIP",
+      "ticketMode": "1v1",
+      "queueOrder": 1796043866315,
+      "savedAt": 1796043883866
+    }
+  ],
   "pendingApprovals": [],
   "freeHistory": {},
   "freeLastReq": {},
@@ -10,10 +188,42 @@
   "announcement": "",
   "customCharacters": [],
   "masterMode": "1v1",
-  "arena1v1": { "p1": null, "p2": null },
-  "arenaDuo": { "p1": null, "p2": null },
-  "arenaTim": { "p1": null, "p2": null },
-  "topWsOverlay": { "1v1": true, "DUO": true, "TIM": true },
+  "arena1v1": {
+    "p1": {
+      "id": "1795844930162",
+      "name": "Yoppi",
+      "char": "Mitsuki",
+      "ulti": "Teknik Petapa: Petir Ular Agung - Ular Putih",
+      "matchesLeft": 7,
+      "ws": 1,
+      "type": "VIP",
+      "ticketMode": "1v1"
+    },
+    "p2": null
+  },
+  "arenaDuo": {
+    "p1": null,
+    "p2": null
+  },
+  "arenaTim": {
+    "p1": {
+      "id": "1796220264230",
+      "name": "dani",
+      "char": "Darui / Kisame / Zabuza",
+      "matchesLeft": 0,
+      "ws": 1,
+      "type": "FREE",
+      "ticketMode": "TIM",
+      "queueOrder": 1796220264230
+    },
+    "p2": null
+  },
+  "topWsOverlayAuto": true,
+  "topWsOverlay": {
+    "1v1": true,
+    "DUO": false,
+    "TIM": false
+  },
   "topRecords": [
     { "rank": 1, "name": "-", "char": "-", "ws": 0 },
     { "rank": 2, "name": "-", "char": "-", "ws": 0 },
@@ -37,5 +247,21 @@
   "topRecord": { "name": "-", "char": "-", "ws": 0 },
   "tierStatus": { "SROBOT": "AKTIF", "VIP": "AKTIF", "FREE": "AKTIF" },
   "vipConsecutiveCount": 0,
-  "registeredUsers": []
+  "registeredUsers": [
+    "Anti gores",
+    "dani",
+    "Desyang",
+    "Dexv",
+    "Freqqy",
+    "Hnko",
+    "Ini yg ori",
+    "Kaaaa",
+    "Ndy",
+    "one.",
+    "rh",
+    "shanz",
+    "Shougo",
+    "Yayaa",
+    "Yoppi"
+  ]
 }

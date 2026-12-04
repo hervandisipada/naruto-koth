@@ -26,7 +26,16 @@ if ($method === 'GET') {
     try {
         $result = loadStateFromMySql($pdo, $roomKey);
         header('X-State-Version: ' . (int) $result['version']);
-        sendJson($result['state'], 200);
+        $respState = $result['state'];
+        if (($_GET['download'] ?? '') === '1') {
+            unset($respState['_version'], $respState['_ts'], $respState['_clientId'], $respState['room']);
+            $dateStr = date('Y-m-d');
+            header('Content-Disposition: attachment; filename="naruto_koth_backup_' . $roomKey . '_' . $dateStr . '.json"');
+            echo json_encode($respState, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        $respState['_version'] = (int) $result['version'];
+        sendJson($respState, 200);
     } catch (Throwable $e) {
         $msg = isLocalEnvironment()
             ? 'Gagal membaca state dari database: ' . $e->getMessage()

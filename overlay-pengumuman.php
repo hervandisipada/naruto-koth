@@ -337,7 +337,7 @@ $roomKey = resolveRoomKey();
             <strong class="tier">FREE</strong>
             <span class="tier-match">1x</span>
           </div>
-          <span>Follow + tap-tap, buka link Sociabuzz <span class="hl-link">sociabuzz.com/herzg</span> atau scan QR di
+          <span>Follow + tap-tap, buka link <span class="hl-link">linktr.ee/herzg</span> atau scan QR di
             kanan (Google Lens / kamera HP).</span>
           <span class="example">Pilih menu: <span class="hl-menu">REQ FREE</span></span>
           <span class="free-note">Maks 1x daftar hingga antrean FREE kosong.</span>
@@ -349,7 +349,7 @@ $roomKey = resolveRoomKey();
           </div>
           <span class="gift">Gift 5 coin / 1k di Sociabuzz</span>
           <span class="example">Ketik: VIP NAMA CHAR <span class="free-note">(Cth: VIP KIBA (KECIL))</span></span>
-          <span>Atau boleh juga daftar char lewat <span class="hl-link">Link Sociabuzz / QR di kanan</span> → <span
+          <span>Atau boleh juga daftar char lewat <span class="hl-link">linktr.ee/herzg / QR di kanan</span> → <span
               class="hl-menu">SUPPORT</span></span>
           <span class="free-note">Tanpa batasan (harga di atas hanya untuk 1x).</span>
         </section>
@@ -360,27 +360,27 @@ $roomKey = resolveRoomKey();
           </div>
           <span class="gift">Gift 30 coin / 5k di Sociabuzz</span>
           <span class="example">Ketik: SROBOT NAMA CHAR <span class="free-note">(Cth: SROBOT SHISUI)</span></span>
-          <span>Atau boleh juga daftar char lewat <span class="hl-link">Link Sociabuzz / QR di kanan</span> → <span
+          <span>Atau boleh juga daftar char lewat <span class="hl-link">linktr.ee/herzg / QR di kanan</span> → <span
               class="hl-menu">SUPPORT</span></span>
           <span class="free-note">Tanpa batasan (harga di atas hanya untuk 1x).</span>
         </section>
       </section>
-      <footer class="donate-ticker" aria-label="Link Sociabuzz atau donasi">
+      <footer class="donate-ticker" aria-label="Link daftar atau Sociabuzz">
         <div class="donate-viewport">
           <div class="donate-track">
-            <span class="donate-message">Link daftar &amp; Sociabuzz sama: buka "sociabuzz.com/herzg" atau scan QR di
+            <span class="donate-message">Link daftar &amp; Sociabuzz ada di "linktr.ee/herzg" atau scan QR di
               sebelah kanan pakai Google Lens / kamera HP (QR Code nya tersedia juga di postingan tersemat).</span>
           </div>
         </div>
       </footer>
     </div>
-    <aside class="qr-panel" aria-label="QR Code Sociabuzz">
+    <aside class="qr-panel" aria-label="QR Code Linktree Pendaftaran dan Sociabuzz">
       <div class="qr-box">
-        <img src="assets/qr-sociabuzz.png" alt="QR Code Pendaftaran Sociabuzz" class="qr-img">
+        <img src="assets/qr-sociabuzz.png" alt="QR Code linktr.ee/herzg" class="qr-img">
       </div>
       <div>
         <strong class="qr-title">SCAN QR DAFTAR / SOCIABUZZ</strong>
-        <span class="qr-sub">Google Lens / Kamera HP</span>
+        <span class="qr-sub">linktr.ee/herzg • Google Lens / Kamera</span>
       </div>
     </aside>
   </main>

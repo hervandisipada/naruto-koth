@@ -3279,9 +3279,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
             </button>
           </div>
 
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label id="admin-reg-char-label" style="font-size: 0.82rem; font-weight: 800; color: var(--text-light); margin: 0;">Pilih Karakter (A-Z Master Roster):</label>
-            <span id="admin-reg-char-badge" style="font-size: 0.75rem; font-weight: 800; color: #facc15; background: rgba(234, 179, 8, 0.15); padding: 2px 8px; border-radius: 4px;">Belum dipilih</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <label id="admin-reg-char-label" style="font-size: 0.82rem; font-weight: 800; color: var(--text-light); margin: 0;">Pilih Karakter (Opsional • A-Z):</label>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span id="admin-reg-char-badge" style="font-size: 0.75rem; font-weight: 800; color: #facc15; background: rgba(234, 179, 8, 0.15); padding: 2px 8px; border-radius: 4px;">Opsional</span>
+              <button type="button" class="btn btn-sm btn-secondary" onclick="skipAdminRegCharStep()" style="font-size: 0.72rem; padding: 2px 8px; font-weight: 800;">
+                ⏭️ Skip Char
+              </button>
+            </div>
           </div>
 
           <!-- Search Input Karakter -->
@@ -3363,6 +3368,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           ← Kembali
         </button>
         <div style="flex: 1;"></div>
+        <button type="button" id="btn-admin-reg-skip-char" class="btn btn-sm btn-secondary" onclick="skipAdminRegCharStep()" style="padding: 8px 12px; font-weight: 800;">
+          ⏭️ Skip Char
+        </button>
         <button type="button" id="btn-admin-reg-next" class="btn btn-sm btn-primary" onclick="nextAdminRegStep()" style="padding: 8px 16px; font-weight: 800;">
           Lanjut ke Karakter ➔
         </button>
@@ -3560,6 +3568,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         <div style="display: flex; gap: 8px; margin-left: auto;">
           <button type="button" class="btn btn-danger" onclick="closeEditPlayerCharModal()" style="padding: 8px 14px; font-weight: 800;">
             Batal
+          </button>
+          <button type="button" id="btn-edit-char-clear" class="btn btn-secondary" onclick="clearAndSaveEditChar()" style="padding: 8px 12px; font-weight: 800;">
+            ⏭️ Skip / Kosongkan
           </button>
           <button type="button" id="btn-edit-char-next" class="btn btn-primary" onclick="editCharNextStep()" style="padding: 8px 18px; font-weight: 800;">
             Lanjut Konfirmasi ➔
@@ -6290,11 +6301,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       const btnPrev = document.getElementById('btn-admin-reg-prev');
+      const btnSkipChar = document.getElementById('btn-admin-reg-skip-char');
       const btnNext = document.getElementById('btn-admin-reg-next');
       const btnQueue = document.getElementById('btn-admin-reg-queue');
       const btnSaved = document.getElementById('btn-admin-reg-saved');
 
       if (btnPrev) btnPrev.style.display = (step > 1) ? 'inline-block' : 'none';
+      if (btnSkipChar) btnSkipChar.style.display = (step === 1 || step === 2) ? 'inline-block' : 'none';
 
       const isFinalStep = isFree ? step === 3 : step === 5;
       if (isFinalStep) {
@@ -6305,7 +6318,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (btnNext) {
           btnNext.style.display = 'inline-block';
           if (step === 1) btnNext.innerText = 'Lanjut ke Karakter ➔';
-          else if (step === 2) btnNext.innerText = isFree ? 'Lanjut ke Konfirmasi ➔' : 'Lanjut ke Jumlah Match ➔';
+          else if (step === 2) {
+            const hasChars = getAdminRegActiveSlots().length > 0;
+            btnNext.innerText = hasChars
+              ? (isFree ? 'Lanjut ke Konfirmasi ➔' : 'Lanjut ke Jumlah Match ➔')
+              : (isFree ? 'Skip & Konfirmasi ➔' : 'Skip & Jumlah Match ➔');
+          }
           else if (step === 4) btnNext.innerText = 'Lanjut ke Konfirmasi ➔';
         }
         if (btnQueue) btnQueue.style.display = 'none';
@@ -6324,6 +6342,23 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
     }
 
+    function skipAdminRegCharStep() {
+      const name = (document.getElementById('admin-reg-name-input').value || '').trim();
+      if (!name) {
+        alert('Nama TikTok / Username pemain tidak boleh kosong!');
+        goToAdminRegStep(1);
+        return;
+      }
+      adminRegSlots = [
+        { char: null, note: '' },
+        { char: null, note: '' },
+        { char: null, note: '' }
+      ];
+      adminRegSelectedChar = null;
+      adminRegActiveSlot = 0;
+      goToAdminRegStep(adminRegTier === 'FREE' ? 3 : 4);
+    }
+
     function nextAdminRegStep() {
       if (adminRegStep === 1) {
         const name = (document.getElementById('admin-reg-name-input').value || '').trim();
@@ -6333,16 +6368,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         }
         goToAdminRegStep(2);
       } else if (adminRegStep === 2) {
-        const requiredSlots = adminRegTicketMode === '1v1' ? 1 : 2;
-        for (let i = 0; i < requiredSlots; i++) {
-          if (!adminRegSlots[i] || !adminRegSlots[i].char) {
-            alert(`Karakter untuk Slot ${i + 1} belum dipilih.`);
-            adminRegActiveSlot = i;
-            renderAdminRegSlotTabs();
-            renderAdminRegCharGrid();
-            return;
-          }
-        }
         goToAdminRegStep(adminRegTier === 'FREE' ? 3 : 4);
       } else if (adminRegStep === 4) {
         goToAdminRegStep(5);
@@ -6406,7 +6431,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       const badge = document.getElementById('admin-reg-char-badge');
       if (badge) {
         const filled = adminRegSlots.slice(0, total).filter(s => s && s.char).length;
-        badge.innerText = `${filled}/${total} Terpilih`;
+        badge.innerText = filled > 0 ? `${filled}/${total} Terpilih` : `Opsional (0/${total})`;
+      }
+      if (adminRegStep === 2) {
+        const btnNext = document.getElementById('btn-admin-reg-next');
+        const isFree = (adminRegTier === 'FREE');
+        if (btnNext) {
+          const hasChars = getAdminRegActiveSlots().length > 0;
+          btnNext.innerText = hasChars
+            ? (isFree ? 'Lanjut ke Konfirmasi ➔' : 'Lanjut ke Jumlah Match ➔')
+            : (isFree ? 'Skip & Konfirmasi ➔' : 'Skip & Jumlah Match ➔');
+        }
       }
 
       container.innerHTML = list.map(c => {
@@ -6504,8 +6539,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       if (freeSumBox) freeSumBox.style.display = 'block';
       const activeSlots = getAdminRegActiveSlots();
       document.getElementById('admin-sum-free-name').innerText = (document.getElementById('admin-reg-name-input').value || '').trim();
-      document.getElementById('admin-sum-free-ticket').innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-      document.getElementById('admin-sum-free-char').innerText = activeSlots.map(slot => slot.char.name).join(' / ') || '-';
+      document.getElementById('admin-sum-free-ticket').innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${Math.max(2, activeSlots.length || adminRegTimCount)})`);
+      document.getElementById('admin-sum-free-char').innerText = activeSlots.map(slot => slot.char.name).join(' / ') || '- (Di-skip)';
       document.getElementById('admin-sum-free-note').innerText = getSlotNotesSummary(activeSlots);
     }
 
@@ -6563,9 +6598,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       document.getElementById('admin-sum-paid-name').innerText = nameVal;
       document.getElementById('admin-sum-paid-tier').innerText = adminRegTier;
       document.getElementById('admin-sum-paid-tier').style.color = (adminRegTier === 'SROBOT') ? '#d8b4fe' : '#fde047';
-      document.getElementById('admin-sum-paid-ticket').innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
+      document.getElementById('admin-sum-paid-ticket').innerText = (adminRegTicketMode === '1v1') ? '1vs1' : (adminRegTicketMode === 'DUO' ? 'DUO (2)' : `TIM (${Math.max(2, activeSlots.length || adminRegTimCount)})`);
       document.getElementById('admin-sum-paid-match').innerText = `${adminRegMatchCount} Match`;
-      document.getElementById('admin-sum-paid-char').innerText = allNames || '-';
+      document.getElementById('admin-sum-paid-char').innerText = allNames || '- (Di-skip)';
       document.getElementById('admin-sum-paid-note').innerText = getSlotNotesSummary(activeSlots);
     }
 
@@ -6623,15 +6658,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         return;
       }
 
-      const requiredSlots = adminRegTicketMode === '1v1' ? 1 : 2;
-      for (let i = 0; i < requiredSlots; i++) {
-        if (!adminRegSlots[i] || !adminRegSlots[i].char) {
-          alert(`Karakter untuk Slot ${i + 1} belum dipilih.`);
-          adminRegActiveSlot = i;
-          goToAdminRegStep(2);
-          return;
-        }
-      }
       const activeSlots = getAdminRegActiveSlots();
 
       for (const s of activeSlots) {
@@ -6648,7 +6674,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       // Validasi anti-duplikat karakter dalam 1 tim (semua versi)
-      if (adminRegTicketMode === 'DUO' || adminRegTicketMode === 'TIM') {
+      if ((adminRegTicketMode === 'DUO' || adminRegTicketMode === 'TIM') && activeSlots.length > 1) {
         for (let i = 0; i < activeSlots.length; i++) {
           for (let j = i + 1; j < activeSlots.length; j++) {
             if (typeof isSameBaseCharacter === 'function' && isSameBaseCharacter(activeSlots[i].char, activeSlots[j].char)) {
@@ -6667,9 +6693,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       const charNames = activeSlots.map(slot => slot.char.name);
-      const fullChar = (adminRegTicketMode === 'DUO' || adminRegTicketMode === 'TIM')
-        ? charNames.join(' / ')
-        : getCharShort1v1(charNames[0]) || '-';
+      const fullChar = charNames.length === 0
+        ? '-'
+        : ((adminRegTicketMode === 'DUO' || adminRegTicketMode === 'TIM')
+            ? charNames.join(' / ')
+            : (getCharShort1v1(charNames[0]) || '-'));
       const charNotes = activeSlots.map(slot => String(slot.note == null ? '' : slot.note));
       const matchesLeft = (adminRegTier === 'FREE') ? 1 : adminRegMatchCount;
       const targetLabel = (target === 'saved') ? 'LIST TABUNGAN' : 'MATCH QUEUE';
@@ -8290,7 +8318,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (step1El) step1El.style.display = 'flex';
         if (step2El) step2El.style.display = 'none';
 
+        const btnClear = document.getElementById('btn-edit-char-clear');
         if (btnPrev) btnPrev.style.display = 'none';
+        if (btnClear) btnClear.style.display = 'inline-block';
         if (btnNext) {
           btnNext.style.display = 'inline-block';
           btnNext.innerText = 'Lanjut Konfirmasi ➔';
@@ -8313,7 +8343,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (step1El) step1El.style.display = 'none';
         if (step2El) step2El.style.display = 'flex';
 
+        const btnClear = document.getElementById('btn-edit-char-clear');
         if (btnPrev) btnPrev.style.display = 'inline-block';
+        if (btnClear) btnClear.style.display = 'none';
         if (btnNext) btnNext.style.display = 'none';
         if (btnSave) btnSave.style.display = 'inline-block';
 
@@ -8321,23 +8353,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
     }
 
+    function clearAndSaveEditChar() {
+      editCharSlots = [
+        { char: null, note: '' },
+        { char: null, note: '' },
+        { char: null, note: '' }
+      ];
+      editCharSelectedChar = null;
+      editCharGoToStep(2);
+    }
+
     function editCharNextStep() {
-      if (editCharMode === '1v1') {
-        if (!editCharSlots[0].char) {
-          alert('Silakan pilih salah satu karakter terlebih dahulu!');
-          return;
-        }
-      } else if (editCharMode === 'DUO') {
-        if (!editCharSlots[0].char || !editCharSlots[1].char) {
-          alert('Mode DUO membutuhkan 2 karakter (Slot 1: Leader & Slot 2: Support)!');
-          return;
-        }
-      } else if (editCharMode === 'TIM') {
-        if (!editCharSlots[0].char || !editCharSlots[1].char) {
-          alert('Mode TIM membutuhkan minimal 2 karakter (Slot 1: Leader & Slot 2: Support 1)!');
-          return;
-        }
-      }
       editCharGoToStep(2);
     }
 
@@ -8495,34 +8521,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const sumChar = document.getElementById('edit-char-sum-char-name');
         const sumNotes = document.getElementById('edit-char-sum-notes');
         if (sumPlayer) sumPlayer.innerText = `${editCharTargetPlayer.name} (${getTierLabel(editCharTargetPlayer.type)})`;
-        if (sumMode) sumMode.innerText = (editCharMode === '1v1') ? '1vs1' : (editCharMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-        if (sumChar) sumChar.innerText = activeSlots.map(slot => slot.char.name).join(' / ') || '-';
+        if (sumMode) sumMode.innerText = (editCharMode === '1v1') ? '1vs1' : (editCharMode === 'DUO' ? 'DUO (2)' : `TIM (${Math.max(2, activeSlots.length || editCharTimCount)})`);
+        if (sumChar) sumChar.innerText = activeSlots.map(slot => slot.char.name).join(' / ') || '- (Di-skip)';
         if (sumNotes) sumNotes.innerText = getSlotNotesSummary(activeSlots);
       }
     }
 
     function saveEditedPlayerChar() {
       if (!editCharTargetPlayer) return;
-
-      if (editCharMode === '1v1') {
-        if (!editCharSlots[0].char) {
-          alert('Karakter Slot 1 belum dipilih!');
-          editCharGoToStep(1);
-          return;
-        }
-      } else if (editCharMode === 'DUO') {
-        if (!editCharSlots[0].char || !editCharSlots[1].char) {
-          alert('Mode DUO membutuhkan 2 karakter (Slot 1 & Slot 2)!');
-          editCharGoToStep(1);
-          return;
-        }
-      } else if (editCharMode === 'TIM') {
-        if (!editCharSlots[0].char || !editCharSlots[1].char) {
-          alert('Mode TIM membutuhkan minimal 2 karakter (Slot 1 & Slot 2)!');
-          editCharGoToStep(1);
-          return;
-        }
-      }
 
       const activeSlots = getEditCharActiveSlots();
 
@@ -8540,7 +8546,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       // Validasi anti-duplikat karakter dalam 1 tim (semua versi)
-      if (editCharMode === 'DUO' || editCharMode === 'TIM') {
+      if ((editCharMode === 'DUO' || editCharMode === 'TIM') && activeSlots.length > 1) {
         for (let i = 0; i < activeSlots.length; i++) {
           for (let j = i + 1; j < activeSlots.length; j++) {
             if (typeof isSameBaseCharacter === 'function' && isSameBaseCharacter(activeSlots[i].char, activeSlots[j].char)) {
@@ -8553,9 +8559,11 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }
 
       const charNames = activeSlots.map(slot => slot.char.name);
-      const finalChar = (editCharMode === 'DUO' || editCharMode === 'TIM')
-        ? charNames.join(' / ')
-        : getCharShort1v1(charNames[0]);
+      const finalChar = charNames.length === 0
+        ? '-'
+        : ((editCharMode === 'DUO' || editCharMode === 'TIM')
+            ? charNames.join(' / ')
+            : getCharShort1v1(charNames[0]));
       const charNotes = activeSlots.map(slot => String(slot.note == null ? '' : slot.note));
 
       if (editCharTargetPlayer.id === 'p1' && state.p1) {

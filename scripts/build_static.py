@@ -141,7 +141,7 @@ def build_page(source_name, output_name, active_page, subtitle=None, characters=
         (r"<\?=\s*\$isAdmin\s*\?\s*'true'\s*:\s*'false'\s*\?>", "false"),
         (
             r"<\?=\s*json_encode\(\$urlTier\)\s*\?>",
-            "(new URLSearchParams(window.location.search).get('tier') || 'VIP')",
+            "(new URLSearchParams(window.location.search).get('tier') || '')",
         ),
     )
     for pattern, replacement in replacements:

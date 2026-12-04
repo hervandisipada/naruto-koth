@@ -315,64 +315,80 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       background: rgba(255, 255, 255, 0.1);
     }
 
-    /* STEP BREADCRUMB INDICATOR */
-    .step-indicator-bar {
-      display: flex;
-      background: rgba(0, 0, 0, 0.35);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 8px 12px;
-      gap: 6px;
+    /* SIMPLE HUB EXTRAS */
+    .hub-rules-line {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      border-radius: 8px;
+      padding: 9px 14px;
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.45;
     }
-    .step-crumb {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 6px 4px;
-      border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      color: #64748b;
-      background: rgba(255, 255, 255, 0.03);
-      transition: all 0.18s ease;
-    }
-    .step-crumb.active {
-      color: #ffffff;
-      background: rgba(34, 197, 94, 0.25);
-      border: 1px solid rgba(34, 197, 94, 0.5);
-    }
-    .step-crumb.done {
+    .hub-rules-line b {
       color: #86efac;
-      background: rgba(34, 197, 94, 0.12);
     }
-    .step-num {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.1);
-      display: inline-flex;
+    .hub-footer-link {
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.8rem;
+      color: #94a3b8;
+      display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.68rem;
+      gap: 6px;
+      flex-wrap: wrap;
     }
-    .step-crumb.active .step-num {
-      background: #22c55e;
-      color: #000000;
+    .hub-footer-link a {
+      color: #fde047;
+      font-weight: 800;
+      text-decoration: underline;
+    }
+
+    .form-section-title {
+      font-size: 0.78rem;
       font-weight: 900;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-note-toggle {
+      background: transparent;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      width: 100%;
+    }
+    .btn-note-toggle:hover {
+      border-color: rgba(255, 255, 255, 0.4);
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.04);
     }
 
     .koth-modal-body {
-      padding: 16px 18px;
+      padding: 14px 16px;
       overflow-y: auto;
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .koth-modal-footer {
-      padding: 12px 18px;
+      padding: 12px 16px;
       background: rgba(0, 0, 0, 0.25);
       border-top: 1px solid rgba(255, 255, 255, 0.1);
       display: flex;
@@ -755,210 +771,106 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     <!-- MAIN REGISTRATION HUB CARD -->
     <main class="hub-card">
-      <div class="hub-header-icon" style="font-size: 42px; margin-bottom: 4px;">🍃</div>
-      <h1 class="hub-title" style="color: #4ade80;">PENDAFTARAN VIEWER FREE</h1>
+      <div class="hub-header-icon">🍃</div>
+      <h1 class="hub-title" style="color: #4ade80;">PENDAFTARAN FREE</h1>
       <p class="hub-subtitle">
-        Pendaftaran gratis untuk bertanding di Live Stream TikTok! Antrian normal, 1 match per giliran.
+        Antrian normal gratis • 1 match per giliran.
       </p>
 
-      <div class="hub-mode-pill" id="hub-mode-pill" style="margin-bottom: 16px;">
-        <span>Mode Pertandingan:</span> <b id="hub-mode-text">1vs1 (SOLO)</b>
+      <div class="hub-mode-pill" id="hub-mode-pill">
+        <span>Mode:</span> <b id="hub-mode-text">1vs1 (SOLO)</b>
       </div>
 
-      <!-- KARTU INFORMASI PERSYARATAN FREE -->
-      <div style="background: rgba(34, 197, 94, 0.08); border: 1.5px solid rgba(34, 197, 94, 0.35); border-radius: 10px; padding: 12px 16px; margin: 0 auto 16px; text-align: left; display: flex; flex-direction: column; gap: 8px; max-width: 480px;">
-        <div style="font-size: 0.8rem; font-weight: 900; color: #4ade80; text-transform: uppercase; letter-spacing: 0.5px;">
-          📋 Ketentuan Pendaftaran Free:
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #e2e8f0;">
-          <span>✅</span>
-          <span><b>Wajib Follow</b> Host TikTok <b>@herzg1209</b></span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #e2e8f0;">
-          <span>👆</span>
-          <span><b>Wajib Tap-tap Layar</b> Live Stream</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #e2e8f0;">
-          <span>🎮</span>
-          <span>Mendapatkan <b>1 Match</b> per pendaftaran</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #e2e8f0;">
-          <span>⏳</span>
-          <span>Masuk ke <b>Antrian Normal (Free)</b></span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: #e2e8f0;">
-          <span>🚫</span>
-          <span>Karakter Banned &amp; Eksklusif VIP tidak bisa dipilih</span>
-        </div>
+      <div class="hub-rules-line">
+        Syarat: Wajib <b>Follow @herzg1209</b> &amp; <b>Tap-tap Layar</b> saat live • Maks 1x / 30 menit
       </div>
 
-      <!-- 1 TOMBOL UTAMA FREE -->
-      <div class="hub-buttons-grid" style="grid-template-columns: 1fr; max-width: 480px; margin: 0 auto;">
-        <button type="button" class="btn-hub-option opt-free" onclick="openFreeModal()" style="border: 2px solid #22c55e; background: linear-gradient(135deg, rgba(34, 197, 94, 0.28), rgba(16, 185, 129, 0.16)); padding: 16px 20px; box-shadow: 0 4px 20px rgba(34, 197, 94, 0.3); width: 100%;">
-          <div class="btn-hub-icon" style="font-size: 34px;">🍃</div>
-          <div class="btn-hub-body" style="text-align: left;">
-            <div class="btn-hub-title" style="font-size: 1.15rem; color: #4ade80; font-weight: 900;">
-              DAFTAR FREE REQUEST SEKARANG
-            </div>
-            <div class="btn-hub-desc" style="font-size: 0.78rem; color: #cbd5e1;">
-              Syarat: Wajib Follow @herzg1209 &amp; Tap-tap Layar Live Stream!
-            </div>
+      <div class="hub-buttons-grid" style="max-width: 480px; width: 100%; margin: 0 auto;">
+        <button type="button" class="btn-hub-option opt-free" onclick="openFreeModal()">
+          <div class="btn-hub-icon">🍃</div>
+          <div class="btn-hub-body">
+            <div class="btn-hub-title" style="color: #4ade80;">DAFTAR FREE SEKARANG</div>
+            <div class="btn-hub-desc">Isi nama &amp; pilih karakter langsung</div>
           </div>
-          <div class="btn-hub-tag tag-free" style="font-size: 0.8rem; padding: 4px 10px;">GRATIS</div>
+          <div class="btn-hub-tag tag-free">GRATIS</div>
         </button>
       </div>
 
-      <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.82rem; color: #94a3b8; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;">
-        <span>⭐ Ingin jalur prioritas tanpa antri lama?</span>
-        <a href="vip.php" style="color: #fde047; font-weight: 800; text-decoration: underline; display: inline-flex; align-items: center; gap: 4px;">
-          <span>Ke Halaman Khusus VIP &amp; SROBOT ➜</span>
-        </a>
+      <div class="hub-footer-link">
+        <span>⭐ Mau tanpa antri lama?</span>
+        <a href="vip.php">Daftar VIP / SROBOT ➜</a>
       </div>
     </main>
   </div>
 
   <!-- ==================================================== -->
-  <!-- MODAL 3 LANGKAH: PENDAFTARAN FREE REQUEST -->
+  <!-- MODAL SIMPEL: PENDAFTARAN FREE REQUEST -->
   <!-- ==================================================== -->
   <div id="modal-free-reg" class="koth-modal-backdrop" onclick="if(event.target === this) closeFreeModal()">
     <div class="koth-modal-box">
-      <!-- HEADER -->
       <div class="koth-modal-header">
         <div class="koth-modal-title">
           <span>🍃</span>
-          <span>PENDAFTARAN FREE REQUEST</span>
+          <span>DAFTAR FREE</span>
         </div>
         <button type="button" class="koth-modal-close" onclick="closeFreeModal()" title="Tutup">✕</button>
       </div>
 
-      <!-- STEP BREADCRUMBS (3 LANGKAH) -->
-      <div class="step-indicator-bar">
-        <div class="step-crumb active" id="step-crumb-1">
-          <span class="step-num">1</span>
-          <span>Nama TikTok</span>
-        </div>
-        <div class="step-crumb" id="step-crumb-2">
-          <span class="step-num">2</span>
-          <span>Pilih Karakter</span>
-        </div>
-        <div class="step-crumb" id="step-crumb-3">
-          <span class="step-num">3</span>
-          <span>Konfirmasi</span>
-        </div>
-      </div>
-
-      <!-- BODY CONTENT -->
-      <div class="koth-modal-body">
-
-        <!-- LANGKAH 1: NAMA TIKTOK -->
-        <div id="free-step-1" class="step-panel">
-          <div class="form-group">
-            <label class="form-label" for="free-name-input">
-              <span>Masukkan Nama TikTok / In-Game Name:</span>
-            </label>
-            <input type="text" id="free-name-input" class="form-control"
-              placeholder="Contoh: @narutofan atau Herz..." autocomplete="off" oninput="onFreeNameInput()">
-            <div id="free-name-warning" style="display:none; font-size:0.75rem; font-weight:800; color:#fca5a5; background:rgba(239,68,68,0.2); border:1px solid #ef4444; padding:6px 10px; border-radius:6px; margin-top:4px;">
-            </div>
-            <p style="font-size:0.74rem; color:var(--c-slate); margin-top:6px; line-height:1.4;">
-              *Pastikan nama sesuai dengan akun TikTok yang dipakai saat menonton live stream.
-            </p>
-
-            <!-- KOTAK SYARAT FREE REQUEST -->
-            <div style="margin-top: 10px; background: rgba(34, 197, 94, 0.12); border: 1.5px solid rgba(34, 197, 94, 0.4); border-radius: 8px; padding: 10px 14px; font-size: 0.78rem; color: #86efac; line-height: 1.5;">
-              <div style="font-weight: 900; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; color: #4ade80;">
-                <span>👆</span> <span>Syarat Mengikuti Jalur Free:</span>
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 3px; margin-top: 4px; color: #e2e8f0; font-size: 0.76rem;">
-                <div>1. ✅ <b>Wajib Follow</b> TikTok Host <b>@herzg1209</b></div>
-                <div>2. 👆 <b>Wajib Tap-tap Layar</b> Live Stream Host</div>
-                <div>3. 📺 <b>Stay di Live Stream</b> agar antrian tidak terlewat saat giliranmu dipanggil!</div>
-                <div>4. ⏱️ <b>Maksimal 1x Request per 30 Menit</b> per akun/perangkat</div>
-              </div>
-            </div>
-          </div>
+      <div class="koth-modal-body" id="free-modal-body">
+        <!-- 1. NAMA TIKTOK -->
+        <div class="form-group">
+          <label class="form-label" for="free-name-input">
+            <span>1. Nama TikTok / In-Game</span>
+          </label>
+          <input type="text" id="free-name-input" class="form-control"
+            placeholder="Contoh: @narutofan" autocomplete="off" oninput="onFreeNameInput()">
+          <div id="free-name-warning" style="display:none; font-size:0.75rem; font-weight:800; color:#fca5a5; background:rgba(239,68,68,0.2); border:1px solid #ef4444; padding:6px 10px; border-radius:6px; margin-top:4px;"></div>
         </div>
 
-        <!-- LANGKAH 2: PILIH KARAKTER (URUT ABJAD A - Z) -->
-        <div id="free-step-2" class="step-panel" style="display: none;">
-          <!-- Mode Banner -->
-          <div id="free-mode-banner" style="display: none; background: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; border-radius: 8px; padding: 6px 12px; margin-bottom: 8px; font-size: 0.76rem; font-weight: 800; color: #86efac; align-items: center; justify-content: space-between;">
-            <span id="free-mode-banner-text">⚔️ Mode DUO Aktif: Pilih 2 Karakter</span>
+        <!-- 2. PILIH KARAKTER -->
+        <div class="form-group">
+          <div id="free-mode-banner" style="display: none; background: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; border-radius: 8px; padding: 6px 12px; margin-bottom: 6px; font-size: 0.76rem; font-weight: 800; color: #86efac; align-items: center; justify-content: space-between;">
+            <span id="free-mode-banner-text">⚔️ Mode DUO: Pilih 2 Karakter</span>
           </div>
 
-          <!-- Slot Tabs Bar for DUO / TIM -->
           <div id="free-slot-tabs" class="char-slot-tabs-bar" style="display: none;"></div>
 
-          <!-- TIM Flexible Toggle Bar -->
-          <div id="free-tim-flex-bar" style="display: none; justify-content: space-between; align-items: center; background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.3); border-radius: 6px; padding: 6px 10px; margin-bottom: 8px;">
-            <span style="font-size: 0.74rem; font-weight: 700; color: #d8b4fe;">💡 Mode TIM Fleksibel: Kamu bisa pilih 2 atau 3 karakter</span>
+          <div id="free-tim-flex-bar" style="display: none; justify-content: space-between; align-items: center; background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.3); border-radius: 6px; padding: 5px 10px; margin-bottom: 6px;">
+            <span style="font-size: 0.74rem; font-weight: 700; color: #d8b4fe;">TIM: 2 atau 3 karakter</span>
             <button type="button" id="btn-free-tim-toggle-slot3" class="btn-step-nav" style="padding: 4px 10px; font-size: 0.72rem; background: rgba(255,255,255,0.1); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.2);" onclick="toggleFreeTimSlot3()">
-              Hanya Pakai 2 Karakter
+              Pakai 2 Karakter
             </button>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">
-              <span id="free-char-label">Pilih Karakter (Urut Abjad A - Z):</span>
-              <span id="free-selected-char-badge" style="color: #4ade80; font-weight:800; font-size:0.75rem;"></span>
-            </label>
-            <input type="text" id="free-char-search" class="form-control"
-              placeholder="🔍 Cari nama karakter (misal: Naruto, Sasuke...)" autocomplete="off"
-              oninput="filterFreeChars()">
-          </div>
+          <label class="form-label">
+            <span id="free-char-label">2. Pilih Karakter (A - Z)</span>
+            <span id="free-selected-char-badge" style="color: #4ade80; font-weight:800; font-size:0.75rem;"></span>
+          </label>
+          <input type="text" id="free-char-search" class="form-control"
+            placeholder="🔍 Cari karakter (misal: Naruto, Sasuke...)" autocomplete="off"
+            oninput="filterFreeChars()">
 
-          <!-- Quick Alphabet Filter -->
           <div class="alphabet-filter-bar" id="free-alpha-bar"></div>
-
-          <!-- Grid Karakter A-Z -->
-          <div class="char-grid-container" id="free-char-grid"></div>
-          <div id="free-note-fields"></div>
+          <div class="char-grid-container" id="free-char-grid" style="max-height: 230px;"></div>
         </div>
 
-        <!-- LANGKAH 3: KONFIRMASI -->
-        <div id="free-step-3" class="step-panel" style="display: none;">
-          <!-- RINGKASAN DATA -->
-          <div class="reg-summary-card">
-            <div style="font-size:0.74rem; font-weight:900; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px;">Ringkasan Pendaftaran Free:</div>
-            <div class="summary-row">
-              <span class="summary-row-label">Nama TikTok:</span>
-              <span class="summary-row-val" id="sum-free-name">-</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Mode Match:</span>
-              <span class="summary-row-val" id="sum-free-mode" style="color: #38bdf8;">1v1</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Karakter:</span>
-              <span class="summary-row-val" id="sum-free-char">-</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Catatan:</span>
-              <span class="summary-row-val" id="sum-free-note">-</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Jumlah Match:</span>
-              <span class="summary-row-val" style="color: #4ade80;">1 Match (Free)</span>
-            </div>
-          </div>
-
-          <div style="background: rgba(34, 197, 94, 0.1); border:1px solid rgba(34, 197, 94, 0.3); border-radius:6px; padding:8px 12px; font-size:0.74rem; color:#86efac; line-height:1.4;">
-            ✅ <b>Syarat Free:</b> Wajib follow akun TikTok Host <b>@herzg1209</b>, <b>tap-tap layar live stream</b>, dan stay di live!
+        <!-- 3. CATATAN OPSIONAL -->
+        <div>
+          <button type="button" id="btn-free-note-toggle" class="btn-note-toggle" onclick="toggleFreeNotes()">
+            📝 + Tambah catatan karakter (opsional)
+          </button>
+          <div id="free-note-wrap" style="display: none; margin-top: 8px;">
+            <div id="free-note-fields"></div>
           </div>
         </div>
-
       </div>
 
-      <!-- FOOTER NAVIGATION -->
       <div class="koth-modal-footer">
-        <button type="button" class="btn-step-nav btn-step-prev" id="btn-free-prev" onclick="goToFreeStep(freeCurrentStep - 1)" style="display: none;">
-          ⬅ Kembali
+        <button type="button" class="btn-step-nav btn-step-prev" onclick="closeFreeModal()">
+          Batal
         </button>
-        <button type="button" class="btn-step-nav btn-step-next" id="btn-free-next" onclick="goToFreeStep(freeCurrentStep + 1)">
-          Lanjut ke Pilih Karakter ➜
-        </button>
-        <button type="button" class="btn-step-submit" id="btn-free-submit" onclick="submitFreeRegistration()" style="display: none;">
-          ✅ KIRIM PENDAFTARAN FREE
+        <button type="button" class="btn-step-submit" id="btn-free-submit" onclick="submitFreeRegistration()">
+          ✅ DAFTAR FREE SEKARANG
         </button>
       </div>
     </div>
@@ -966,40 +878,40 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
   <!-- MODAL SUKSES PENDAFTARAN FREE -->
   <div id="modal-free-success" class="koth-modal-backdrop" onclick="if(event.target === this) closeFreeSuccessModal()">
-    <div class="koth-modal-box" style="max-width: 440px; text-align: center; padding: 22px 18px;">
-      <div style="font-size: 42px; margin-bottom: 6px;">🎉</div>
-      <h3 style="font-size: 1.2rem; font-weight: 900; color: #4ade80; margin-bottom: 4px;">
-        PENDAFTARAN FREE BERHASIL!
+    <div class="koth-modal-box" style="max-width: 420px; text-align: center; padding: 20px 18px;">
+      <div style="font-size: 38px; margin-bottom: 4px;">🎉</div>
+      <h3 style="font-size: 1.15rem; font-weight: 900; color: #4ade80; margin-bottom: 4px;">
+        PENDAFTARAN BERHASIL!
       </h3>
-      <p style="font-size: 0.82rem; color: #cbd5e1; margin-bottom: 14px;">
-        Nama kamu sudah berhasil masuk ke antrian live match!
+      <p style="font-size: 0.8rem; color: #cbd5e1; margin-bottom: 12px;">
+        Kamu sudah masuk ke antrian live match.
       </p>
 
-      <div class="reg-summary-card" style="text-align: left; margin-bottom: 14px;">
+      <div class="reg-summary-card" style="text-align: left; margin-bottom: 12px;">
         <div class="summary-row">
           <span class="summary-row-label">Nama TikTok:</span>
           <span class="summary-row-val" id="suc-free-name">-</span>
         </div>
         <div class="summary-row">
-          <span class="summary-row-label">Posisi Antrian:</span>
+          <span class="summary-row-label">Antrian:</span>
           <span class="summary-row-val" id="suc-free-pos" style="color: #4ade80;">#1</span>
         </div>
         <div class="summary-row">
           <span class="summary-row-label">Karakter:</span>
           <span class="summary-row-val" id="suc-free-char">-</span>
         </div>
-        <div class="summary-row">
+        <div class="summary-row" id="suc-free-note-row" style="display: none;">
           <span class="summary-row-label">Catatan:</span>
           <span class="summary-row-val" id="suc-free-note">-</span>
         </div>
       </div>
 
-      <div style="font-size: 0.76rem; color: #fde047; margin-bottom: 16px; background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; line-height: 1.45;">
-        ⚠️ <b>Wajib follow TikTok @herzg1209 &amp; tap-tap layar live stream</b> agar kamu tidak dilewati saat giliran bertanding tiba!
+      <div style="font-size: 0.75rem; color: #fde047; margin-bottom: 14px; background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 6px; line-height: 1.4;">
+        ⚠️ Wajib follow <b>@herzg1209</b> &amp; tap-tap layar agar tidak dilewati saat dipanggil!
       </div>
 
       <button type="button" class="btn-step-submit" style="width: 100%; margin: 0;" onclick="closeFreeSuccessModal()">
-        OKE, SIAP BERTANDING!
+        OKE, SIAP!
       </button>
     </div>
   </div>
@@ -1044,7 +956,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
 
     // Modal state
-    let freeCurrentStep = 1;
     let freeSlots = [
       { char: null, note: '' },
       { char: null, note: '' },
@@ -1055,6 +966,8 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     let freeSelectedChar = null; // backward compatibility
     let freeAlphaFilter = 'ALL';
     let freeFormMode = '1v1';
+    let freeNotesExpanded = false;
+    let isSubmittingFree = false;
 
     function getFreeMode() {
       const mode = String(state.masterMode || '1v1').toUpperCase();
@@ -1083,7 +996,15 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (!note.trim()) return '';
         const charName = slot.char.name;
         return `${charName}: ${note}`;
-      }).filter(Boolean).join(' | ') || '-';
+      }).filter(Boolean).join(' | ') || '';
+    }
+
+    function toggleFreeNotes(forceOpen) {
+      freeNotesExpanded = (typeof forceOpen === 'boolean') ? forceOpen : !freeNotesExpanded;
+      const wrap = document.getElementById('free-note-wrap');
+      const btn = document.getElementById('btn-free-note-toggle');
+      if (wrap) wrap.style.display = freeNotesExpanded ? 'block' : 'none';
+      if (btn) btn.innerText = freeNotesExpanded ? '📝 − Sembunyikan catatan' : '📝 + Tambah catatan karakter (opsional)';
     }
 
     function renderFreeNoteFields() {
@@ -1097,18 +1018,17 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const role = idx === 0 ? 'Leader' : (mode === 'DUO' ? 'Support' : `Support ${idx}`);
         const charName = currentSlot.char ? ` (${currentSlot.char.name})` : '';
         return `
-          <div class="form-group">
-            <label class="form-label" for="free-note-${idx}">Catatan Slot ${idx + 1} • ${role}${escapeHtml(charName)} (opsional)</label>
-            <textarea id="free-note-${idx}" class="form-control" rows="2" maxlength="300"
-              placeholder="Catatan untuk karakter slot ${idx + 1}..."
-              oninput="freeSlots[${idx}].note=this.value">${escapeHtml(currentSlot.note || '')}</textarea>
+          <div class="form-group" style="margin-bottom: 6px;">
+            <label class="form-label" for="free-note-${idx}" style="font-size:0.76rem;">Catatan ${totalSlots > 1 ? `Slot ${idx + 1} • ${role}` : 'Karakter'}${escapeHtml(charName)}</label>
+            <input type="text" id="free-note-${idx}" class="form-control" maxlength="300" style="padding: 8px 12px; font-size: 0.85rem;"
+              placeholder="Catatan opsional..." value="${escapeHtml(currentSlot.note || '')}"
+              oninput="freeSlots[${idx}].note=this.value">
           </div>
         `;
       }).join('');
     }
 
     function openFreeModal() {
-      freeCurrentStep = 1;
       freeSlots = [
         { char: null, note: '' },
         { char: null, note: '' },
@@ -1118,16 +1038,24 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       freeTimCount = 3;
       freeSelectedChar = null;
       freeFormMode = getFreeMode();
+      freeAlphaFilter = 'ALL';
+      isSubmittingFree = false;
+      const btnSubmit = document.getElementById('btn-free-submit');
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.innerText = '✅ DAFTAR FREE SEKARANG';
+      }
       document.getElementById('free-name-input').value = '';
       document.getElementById('free-name-warning').style.display = 'none';
       document.getElementById('free-char-search').value = '';
-      freeAlphaFilter = 'ALL';
+      toggleFreeNotes(false);
 
       renderFreeNoteFields();
       renderFreeSlotTabs();
       buildFreeAlphabetBar();
       renderFreeCharGrid();
-      goToFreeStep(1);
+      const modalBody = document.getElementById('free-modal-body');
+      if (modalBody) modalBody.scrollTop = 0;
       document.getElementById('modal-free-reg').style.display = 'flex';
       setTimeout(() => {
         const inp = document.getElementById('free-name-input');
@@ -1190,24 +1118,24 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         if (banner) banner.style.display = 'none';
         container.style.display = 'none';
         if (flexBar) flexBar.style.display = 'none';
-        if (label) label.innerText = 'Pilih Karakter (Urut Abjad A - Z):';
+        if (label) label.innerText = '2. Pilih Karakter (A - Z)';
         return;
       }
 
       if (banner && bannerText) {
         banner.style.display = 'flex';
         bannerText.innerText = (activeMode === 'DUO')
-          ? '⚔️ Mode DUO Aktif: Pilih 2 Karakter (Leader & Support)'
-          : '👑 Mode TIM Aktif: Fleksibel, pilih 2 atau 3 Karakter';
+          ? '⚔️ Mode DUO: Pilih 2 Karakter (Leader & Support)'
+          : '👑 Mode TIM: Pilih 2 atau 3 Karakter';
       }
 
       container.style.display = 'flex';
-      if (label) label.innerText = `Pilih Karakter untuk Slot ${freeActiveSlot + 1}:`;
+      if (label) label.innerText = `2. Pilih Karakter Slot ${freeActiveSlot + 1}`;
 
       if (activeMode === 'TIM') {
         if (flexBar) flexBar.style.display = 'flex';
         if (flexBtn) {
-          flexBtn.innerText = (freeTimCount === 3) ? '👥 Gunakan 2 Karakter Saja' : '➕ Tambah Karakter 3';
+          flexBtn.innerText = (freeTimCount === 3) ? 'Pakai 2 Karakter' : '+ Tambah Slot 3';
         }
       } else {
         if (flexBar) flexBar.style.display = 'none';
@@ -1224,7 +1152,7 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
         const slot = freeSlots[idx];
         const isActive = (freeActiveSlot === idx);
         const isFilled = Boolean(slot && slot.char);
-        const charName = isFilled ? slot.char.name : (def.opt ? '(Opsional / Kosong)' : '(Belum Dipilih)');
+        const charName = isFilled ? slot.char.name : (def.opt ? '(Opsional)' : '(Belum Dipilih)');
         let cls = 'char-slot-tab';
         if (isActive) cls += ' active';
         if (isFilled) cls += ' filled';
@@ -1238,89 +1166,14 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       }).join('');
     }
 
-    function goToFreeStep(step) {
-      if (step === 2) {
-        const nameVal = (document.getElementById('free-name-input').value || '').trim();
-        if (!nameVal) {
-          showFreeWarning('Silakan masukkan nama TikTok kamu terlebih dahulu!');
-          return;
-        }
-        const dup = checkDuplicatePlayer(nameVal, state);
-        if (dup) {
-          showFreeWarning(dup.message);
-          return;
-        }
-        const cd = checkFreeCooldown(nameVal, state);
-        if (!cd.allowed) {
-          showFreeWarning(cd.reason);
-          return;
-        }
-        hideFreeWarning();
-        renderFreeSlotTabs();
-        renderFreeCharGrid();
-      }
-
-      if (step === 3) {
-        const activeMode = getFreeMode();
-        if (activeMode === '1v1') {
-          if (!freeSlots[0].char) {
-            alert('Silakan pilih salah satu karakter Naruto terlebih dahulu!');
-            return;
-          }
-        } else if (activeMode === 'DUO') {
-          if (!freeSlots[0].char || !freeSlots[1].char) {
-            alert('Mode DUO membutuhkan 2 karakter (Slot 1: Leader & Slot 2: Support)!');
-            return;
-          }
-        } else if (activeMode === 'TIM') {
-          if (!freeSlots[0].char || !freeSlots[1].char) {
-            alert('Mode TIM membutuhkan minimal 2 karakter (Slot 1: Leader & Slot 2: Support 1)!');
-            return;
-          }
-        }
-        setupFreeStep3();
-      }
-
-      freeCurrentStep = step;
-
-      // Update step indicator
-      for (let i = 1; i <= 3; i++) {
-        const crumb = document.getElementById(`step-crumb-${i}`);
-        if (crumb) {
-          crumb.classList.toggle('active', i === step);
-          crumb.classList.toggle('done', i < step);
-        }
-        const pnl = document.getElementById(`free-step-${i}`);
-        if (pnl) pnl.style.display = (i === step) ? 'block' : 'none';
-      }
-
-      // Update buttons
-      const btnPrev = document.getElementById('btn-free-prev');
-      const btnNext = document.getElementById('btn-free-next');
-      const btnSubmit = document.getElementById('btn-free-submit');
-
-      btnPrev.style.display = (step > 1) ? 'inline-flex' : 'none';
-
-      if (step === 1) {
-        btnNext.style.display = 'inline-flex';
-        btnNext.innerText = 'Lanjut: Pilih Karakter ➜';
-        btnSubmit.style.display = 'none';
-      } else if (step === 2) {
-        btnNext.style.display = 'inline-flex';
-        btnNext.innerText = 'Lanjut: Konfirmasi ➜';
-        btnSubmit.style.display = 'none';
-      } else if (step === 3) {
-        btnNext.style.display = 'none';
-        btnSubmit.style.display = 'inline-flex';
-      }
-    }
-
     function showFreeWarning(msg) {
       const el = document.getElementById('free-name-warning');
       if (el) {
         el.innerText = msg;
         el.style.display = 'block';
       }
+      const modalBody = document.getElementById('free-modal-body');
+      if (modalBody) modalBody.scrollTop = 0;
     }
     function hideFreeWarning() {
       const el = document.getElementById('free-name-warning');
@@ -1480,45 +1333,33 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       alert(`🔒 KHUSUS VIP / SROBOT!\n\nKarakter "${charName}" khusus untuk peserta VIP & SROBOT dan tidak bisa dipilih pada jalur Free Request.\n\nSilakan mendaftar melalui jalur "DAFTAR VIP" atau "DAFTAR SROBOT" untuk memainkan karakter ini!`);
     }
 
-    function setupFreeStep3() {
-      const activeMode = getFreeMode();
-      const totalSlots = getFreeActiveSlotCount();
-      const activeSlots = freeSlots.slice(0, totalSlots).filter(slot => slot && slot.char);
-
-      document.getElementById('sum-free-name').innerText = (document.getElementById('free-name-input').value || '').trim();
-      document.getElementById('sum-free-mode').innerText = (activeMode === '1v1') ? '1vs1' : (activeMode === 'DUO' ? 'DUO (2)' : `TIM (${activeSlots.length})`);
-      document.getElementById('sum-free-char').innerText = activeSlots.map(slot =>
-        activeMode === '1v1' ? (slot.char.short1v1 || slot.char.name) : slot.char.name
-      ).join(' / ') || '-';
-      document.getElementById('sum-free-note').innerText = getFreeNotesSummary();
-    }
-
     // Submit pendaftaran FREE
     async function submitFreeRegistration() {
-      const name = (document.getElementById('free-name-input').value || '').trim();
+      if (isSubmittingFree) return;
+      const nameInput = document.getElementById('free-name-input');
+      const name = (nameInput ? nameInput.value : '').trim();
       if (!name) {
-        alert('Nama TikTok tidak boleh kosong!');
-        goToFreeStep(1);
+        showFreeWarning('Silakan masukkan nama TikTok kamu terlebih dahulu!');
+        if (nameInput) nameInput.focus();
         return;
       }
 
       const activeMode = getFreeMode();
       if (activeMode === '1v1') {
         if (!freeSlots[0].char) {
-          alert('Karakter belum dipilih!');
-          goToFreeStep(2);
+          alert('Silakan pilih salah satu karakter terlebih dahulu!');
           return;
         }
       } else if (activeMode === 'DUO') {
         if (!freeSlots[0].char || !freeSlots[1].char) {
           alert('Mode DUO membutuhkan 2 karakter (Slot 1 & Slot 2)!');
-          goToFreeStep(2);
+          selectFreeSlot(!freeSlots[0].char ? 0 : 1);
           return;
         }
       } else if (activeMode === 'TIM') {
         if (!freeSlots[0].char || !freeSlots[1].char) {
           alert('Mode TIM membutuhkan minimal 2 karakter (Slot 1 & Slot 2)!');
-          goToFreeStep(2);
+          selectFreeSlot(!freeSlots[0].char ? 0 : 1);
           return;
         }
       }
@@ -1534,12 +1375,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       for (const s of activeSlots) {
         if (typeof isCharBanned === 'function' && isCharBanned(s.char)) {
           showBannedAlert(s.char.name);
-          goToFreeStep(2);
           return;
         }
         if (typeof isCharVipExclusive === 'function' && isCharVipExclusive(s.char)) {
           showVipOnlyAlert(s.char.name);
-          goToFreeStep(2);
           return;
         }
       }
@@ -1550,7 +1389,6 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
           for (let j = i + 1; j < activeSlots.length; j++) {
             if (typeof isSameBaseCharacter === 'function' && isSameBaseCharacter(activeSlots[i].char, activeSlots[j].char)) {
               alert(`❌ PENDAFTARAN DITOLAK!\n\nSlot ${i + 1} (${activeSlots[i].char.name}) dan Slot ${j + 1} (${activeSlots[j].char.name}) menggunakan karakter yang sama (${getCharBaseName(activeSlots[i].char)}).\n\nMode TIM/DUO tidak mengizinkan karakter yang sama (semua versi).`);
-              goToFreeStep(2);
               return;
             }
           }
@@ -1560,89 +1398,114 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       // 1. Anti double check
       const dup = checkDuplicatePlayer(name, state);
       if (dup) {
-        alert(`❌ PENDAFTARAN DITOLAK!\n\n${dup.message}.`);
+        showFreeWarning(dup.message);
+        if (nameInput) nameInput.focus();
         return;
       }
 
       // 2. Cooldown 30 menit per akun
       const cdCheck = checkFreeCooldown(name, state);
       if (!cdCheck.allowed) {
-        alert(`❌ BATAS PENDAFTARAN FREE (COOLDOWN)!\n\n${cdCheck.reason}`);
+        showFreeWarning(cdCheck.reason);
+        if (nameInput) nameInput.focus();
         return;
       }
 
-      const charNames = activeSlots.map(slot => slot.char.name);
-      const fullChar = activeMode === '1v1'
-        ? (activeSlots[0].char.short1v1 || activeSlots[0].char.name)
-        : charNames.join(' / ');
-      const charNotes = getFreeCharNotes();
+      const btnSubmit = document.getElementById('btn-free-submit');
+      isSubmittingFree = true;
+      if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.innerText = '⏳ MENYIMPAN...';
+      }
 
-      // Ambil state terbaru
-      if (window.location.protocol.startsWith('http')) {
-        try {
-          const latestRes = await fetch(getStateApiUrl(), { cache: 'no-store' });
-          if (latestRes.ok) {
-            const latestData = await latestRes.json();
-            if (latestData && typeof latestData === 'object') {
-              state = latestData;
-              sanitizeState(state);
+      try {
+        const charNames = activeSlots.map(slot => slot.char.name);
+        const fullChar = activeMode === '1v1'
+          ? (activeSlots[0].char.short1v1 || activeSlots[0].char.name)
+          : charNames.join(' / ');
+        const charNotes = getFreeCharNotes();
+
+        // Ambil state terbaru
+        if (window.location.protocol.startsWith('http')) {
+          try {
+            const latestRes = await fetch(getStateApiUrl(), { cache: 'no-store' });
+            if (latestRes.ok) {
+              const latestData = await latestRes.json();
+              if (latestData && typeof latestData === 'object') {
+                state = latestData;
+                sanitizeState(state);
+              }
             }
-          }
-        } catch (e) { }
+          } catch (e) { }
+        }
+
+        // Validasi ulang
+        const dupLatest = checkDuplicatePlayer(name, state);
+        if (dupLatest) {
+          showFreeWarning(dupLatest.message);
+          return;
+        }
+        const cdLatest = checkFreeCooldown(name, state);
+        if (!cdLatest.allowed) {
+          showFreeWarning(cdLatest.reason);
+          return;
+        }
+
+        const newPlayer = {
+          id: 'pl_' + Date.now().toString(),
+          name,
+          char: fullChar,
+          charNames,
+          note: '',
+          charNotes,
+          matchesLeft: 1,
+          ws: 0,
+          type: 'FREE',
+          ticketMode: activeMode,
+          registeredAt: Date.now(),
+          queueEnteredAt: Date.now(),
+          status: 'APPROVED'
+        };
+
+        if (!Array.isArray(state.queue)) state.queue = [];
+        state.queue.push(newPlayer);
+        sortQueue(state);
+        recordFreeRegistration(name, state);
+
+        if (!Array.isArray(state.registeredUsers)) state.registeredUsers = [];
+        if (!state.registeredUsers.includes(name)) state.registeredUsers.push(name);
+
+        const saved = await saveAndBroadcastState({ action: 'register', player: newPlayer });
+        if (!saved) {
+          alert('Pendaftaran gagal disimpan. Silakan coba kembali.');
+          return;
+        }
+        if (saved.player && saved.player.id) newPlayer.id = saved.player.id;
+
+        closeFreeModal();
+
+        // Show success modal
+        const qIdx = state.queue.findIndex(p => p.id === newPlayer.id);
+        const noteSummary = getFreeNotesSummary();
+        document.getElementById('suc-free-name').innerText = name;
+        document.getElementById('suc-free-pos').innerText = `#${qIdx !== -1 ? qIdx + 1 : state.queue.length}`;
+        document.getElementById('suc-free-char').innerText = fullChar;
+        const noteRow = document.getElementById('suc-free-note-row');
+        const noteEl = document.getElementById('suc-free-note');
+        if (noteSummary) {
+          if (noteEl) noteEl.innerText = noteSummary;
+          if (noteRow) noteRow.style.display = 'flex';
+        } else {
+          if (noteRow) noteRow.style.display = 'none';
+        }
+        document.getElementById('modal-free-success').style.display = 'flex';
+      } finally {
+        isSubmittingFree = false;
+        if (btnSubmit) {
+          btnSubmit.disabled = false;
+          btnSubmit.innerText = '✅ DAFTAR FREE SEKARANG';
+        }
       }
-
-      // Validasi ulang
-      const dupLatest = checkDuplicatePlayer(name, state);
-      if (dupLatest) {
-        alert(`❌ PENDAFTARAN DITOLAK!\n\n${dupLatest.message}.`);
-        return;
-      }
-      const cdLatest = checkFreeCooldown(name, state);
-      if (!cdLatest.allowed) {
-        alert(`❌ BATAS PENDAFTARAN FREE (COOLDOWN)!\n\n${cdLatest.reason}`);
-        return;
-      }
-
-      const newPlayer = {
-        id: 'pl_' + Date.now().toString(),
-        name,
-        char: fullChar,
-        charNames,
-        note: '',
-        charNotes,
-        matchesLeft: 1,
-        ws: 0,
-        type: 'FREE',
-        ticketMode: activeMode,
-        registeredAt: Date.now(),
-        queueEnteredAt: Date.now(),
-        status: 'APPROVED'
-      };
-
-      if (!Array.isArray(state.queue)) state.queue = [];
-      state.queue.push(newPlayer);
-      sortQueue(state);
-      recordFreeRegistration(name, state);
-
-      if (!Array.isArray(state.registeredUsers)) state.registeredUsers = [];
-      if (!state.registeredUsers.includes(name)) state.registeredUsers.push(name);
-
-      const saved = await saveAndBroadcastState({ action: 'register', player: newPlayer });
-      if (!saved) {
-        alert('Pendaftaran gagal disimpan. Silakan coba kembali.');
-        return;
-      }
-      if (saved.player && saved.player.id) newPlayer.id = saved.player.id;
-
-      closeFreeModal();
-
-      // Show success modal
-      const qIdx = state.queue.findIndex(p => p.id === newPlayer.id);
-      document.getElementById('suc-free-name').innerText = name;
-      document.getElementById('suc-free-pos').innerText = `#${qIdx !== -1 ? qIdx + 1 : state.queue.length}`;
-      document.getElementById('suc-free-char').innerText = fullChar;
-      document.getElementById('suc-free-note').innerText = getFreeNotesSummary();
-      document.getElementById('modal-free-success').style.display = 'flex';
     }
 
     // Helper functions

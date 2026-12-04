@@ -17,7 +17,7 @@ $appDir = rtrim(dirname($scriptName), '/\\');
 $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 $urlTier = isset($_GET['tier']) ? strtoupper(trim((string)$_GET['tier'])) : '';
 if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
-  $urlTier = 'VIP';
+  $urlTier = '';
 }
 ?>
 <!DOCTYPE html>
@@ -305,67 +305,54 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       background: rgba(255, 255, 255, 0.1);
     }
 
-    /* STEP BREADCRUMBS (5 LANGKAH) */
-    .step-indicator-bar {
-      display: flex;
-      background: rgba(0, 0, 0, 0.35);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 8px 10px;
-      gap: 4px;
-      overflow-x: auto;
-    }
-    .step-crumb {
-      flex: 1;
-      min-width: 60px;
+    /* SIMPLE HUB & FORM EXTRAS */
+    .hub-footer-link {
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.8rem;
+      color: #94a3b8;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 6px 3px;
-      border-radius: 6px;
-      font-size: 0.70rem;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .hub-footer-link a {
+      color: #4ade80;
       font-weight: 800;
-      color: #64748b;
-      background: rgba(255, 255, 255, 0.03);
-      transition: all 0.18s ease;
-      white-space: nowrap;
+      text-decoration: underline;
     }
-    .step-crumb.active {
+    .btn-note-toggle {
+      background: transparent;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      width: 100%;
+    }
+    .btn-note-toggle:hover {
+      border-color: rgba(255, 255, 255, 0.4);
       color: #ffffff;
-      background: rgba(234, 179, 8, 0.25);
-      border: 1px solid rgba(234, 179, 8, 0.5);
-    }
-    .step-crumb.done {
-      color: #fde047;
-      background: rgba(234, 179, 8, 0.12);
-    }
-    .step-num {
-      width: 17px;
-      height: 17px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.1);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.65rem;
-    }
-    .step-crumb.active .step-num {
-      background: #facc15;
-      color: #000000;
-      font-weight: 900;
+      background: rgba(255, 255, 255, 0.04);
     }
 
     .koth-modal-body {
-      padding: 16px 18px;
+      padding: 14px 16px;
       overflow-y: auto;
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     .koth-modal-footer {
-      padding: 12px 18px;
+      padding: 12px 16px;
       background: rgba(0, 0, 0, 0.25);
       border-top: 1px solid rgba(255, 255, 255, 0.1);
       display: flex;
@@ -610,21 +597,27 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     }
 
     /* MATCH COUNTER */
-    .match-buttons-row {
+    .match-inline-row {
       display: flex;
+      align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
+    .match-buttons-row {
+      display: flex;
+      gap: 6px;
+      flex: 1;
+      min-width: 180px;
+    }
     .btn-match-count {
       flex: 1;
-      min-width: 65px;
       background: rgba(255, 255, 255, 0.08);
       border: 1.5px solid rgba(255, 255, 255, 0.2);
       color: #ffffff;
-      padding: 10px 8px;
+      padding: 8px 6px;
       border-radius: 8px;
       font-weight: 800;
-      font-size: 0.86rem;
+      font-size: 0.82rem;
       cursor: pointer;
       transition: all 0.15s ease;
       user-select: none;
@@ -643,22 +636,20 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     .counter-control-wrap {
       display: flex;
       align-items: center;
-      gap: 12px;
-      justify-content: center;
-      margin-top: 8px;
+      gap: 8px;
       background: rgba(0, 0, 0, 0.35);
-      padding: 10px;
+      padding: 4px 8px;
       border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
     }
     .btn-counter {
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
       border: 1px solid rgba(255, 255, 255, 0.25);
       background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
-      font-size: 1.3rem;
+      font-size: 1.1rem;
       font-weight: 900;
       cursor: pointer;
       display: flex;
@@ -670,11 +661,27 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       background: rgba(255, 255, 255, 0.2);
     }
     .counter-val-display {
-      font-size: 1.4rem;
+      font-size: 1.05rem;
       font-weight: 900;
       color: #fde047;
-      min-width: 60px;
+      min-width: 28px;
       text-align: center;
+    }
+    .paid-price-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(234, 179, 8, 0.12);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      color: #e2e8f0;
+      margin-top: 2px;
+    }
+    .paid-price-pill b {
+      color: #fde047;
     }
 
     /* PRICE BOX */
@@ -878,215 +885,147 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     <!-- MAIN REGISTRATION HUB CARD -->
     <main class="hub-card">
       <div class="hub-header-icon">⭐</div>
-      <h1 class="hub-title">PENDAFTARAN VIP & SROBOT</h1>
+      <h1 class="hub-title">PENDAFTARAN VIP &amp; SROBOT</h1>
       <p class="hub-subtitle">
-        Jalur antrian prioritas cepat &amp; super cepat untuk bertanding di Live Stream TikTok!
+        Pilih jalur prioritas untuk langsung masuk antrian cepat.
       </p>
 
       <div class="hub-mode-pill" id="hub-mode-pill">
-        <span>Mode Pertandingan:</span> <b id="hub-mode-text">1vs1 (SOLO)</b>
+        <span>Mode:</span> <b id="hub-mode-text">1vs1 (SOLO)</b>
       </div>
 
       <!-- 2 TOMBOL UTAMA BERBAYAR -->
       <div class="hub-buttons-grid">
-        <!-- 1. DAFTAR VIP -->
         <button type="button" class="btn-hub-option opt-vip" onclick="openPaidModal('VIP')">
           <div class="btn-hub-icon">⭐</div>
           <div class="btn-hub-body">
             <div class="btn-hub-title">DAFTAR VIP</div>
-            <div class="btn-hub-desc">Prioritas Match Cepat • Bebas Pilih Jumlah Match</div>
+            <div class="btn-hub-desc">Prioritas match cepat • Bebas pilih match</div>
           </div>
           <div class="btn-hub-tag tag-vip">PRIORITAS</div>
         </button>
 
-        <!-- 2. DAFTAR SROBOT -->
         <button type="button" class="btn-hub-option opt-srobot" onclick="openPaidModal('SROBOT')">
           <div class="btn-hub-icon">⚡</div>
           <div class="btn-hub-body">
             <div class="btn-hub-title">DAFTAR SROBOT</div>
-            <div class="btn-hub-desc">Potong Antrian Terdepan • Super Instan • Bebas Pilih Jumlah Match</div>
+            <div class="btn-hub-desc">Langsung antrian terdepan • Bebas pilih match</div>
           </div>
           <div class="btn-hub-tag tag-srobot">SUPER FAST</div>
         </button>
       </div>
 
-      <div style="font-size: 0.78rem; color: #94a3b8; margin-top: 6px;">
-        🍃 Ingin antrian normal gratis? 👉 <a href="index.php" style="color: #4ade80; font-weight:800; text-decoration: underline;">Daftar Free Request di sini</a>
+      <div class="hub-footer-link">
+        <span>🍃 Mau antrian normal gratis?</span>
+        <a href="index.php">Daftar Free Request ➜</a>
       </div>
     </main>
   </div>
 
   <!-- ==================================================== -->
-  <!-- MODAL PENDAFTARAN VIP & SROBOT -->
+  <!-- MODAL SIMPEL: PENDAFTARAN VIP & SROBOT -->
   <!-- ==================================================== -->
   <div id="modal-paid-reg" class="koth-modal-backdrop" onclick="if(event.target === this) closePaidModal()">
     <div class="koth-modal-box">
-      <!-- HEADER -->
       <div class="koth-modal-header">
         <div class="koth-modal-title">
           <span id="paid-modal-icon">⭐</span>
-          <span id="paid-modal-title">PENDAFTARAN PRIORITAS MATCH</span>
+          <span id="paid-modal-title">DAFTAR VIP</span>
         </div>
         <button type="button" class="koth-modal-close" onclick="closePaidModal()" title="Tutup">✕</button>
       </div>
 
-      <!-- STEP BREADCRUMBS -->
-      <div class="step-indicator-bar">
-        <div class="step-crumb active" id="p-crumb-1">
-          <span class="step-num">1</span>
-          <span>Nama</span>
-        </div>
-        <div class="step-crumb" id="p-crumb-2">
-          <span class="step-num">2</span>
-          <span>Karakter</span>
-        </div>
-        <div class="step-crumb" id="p-crumb-3">
-          <span class="step-num">3</span>
-          <span>Match</span>
-        </div>
-        <div class="step-crumb" id="p-crumb-4">
-          <span class="step-num">4</span>
-          <span>Konfirmasi</span>
-        </div>
-      </div>
-
-      <!-- BODY CONTENT -->
-      <div class="koth-modal-body">
-
-        <!-- LANGKAH 1: NAMA TIKTOK & PILIHAN TIER -->
-        <div id="paid-step-1" class="step-panel">
-          <div class="form-group" style="margin-bottom: 12px;">
-            <label class="form-label" for="paid-name-input">
-              <span>1. Masukkan Nama TikTok / In-Game Name:</span>
-            </label>
-            <input type="text" id="paid-name-input" class="form-control"
-              placeholder="Contoh: @narutofan atau Herz..." autocomplete="off" oninput="onPaidNameInput()">
-            <div id="paid-name-warning" style="display:none; font-size:0.75rem; font-weight:800; color:#fca5a5; background:rgba(239,68,68,0.2); border:1px solid #ef4444; padding:6px 10px; border-radius:6px; margin-top:4px;">
+      <div class="koth-modal-body" id="paid-modal-body">
+        <!-- 1. JALUR PRIORITAS -->
+        <div class="form-group">
+          <label class="form-label"><span>1. Jalur Prioritas</span></label>
+          <div class="tier-toggle-row">
+            <div class="tier-toggle-card tier-vip selected" id="opt-tier-vip" onclick="setPaidTier('VIP')" style="padding: 9px 10px;">
+              <div style="font-weight: 900; color: #facc15; font-size: 0.96rem;">⭐ VIP</div>
+              <div style="font-size: 0.7rem; color: #cbd5e1; margin-top: 2px;">Prioritas Cepat</div>
             </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">
-              <span>Pilih Jalur Prioritas:</span>
-            </label>
-            <div class="tier-toggle-row">
-              <div class="tier-toggle-card tier-vip selected" id="opt-tier-vip" onclick="setPaidTier('VIP')">
-                <div style="font-size: 24px; margin-bottom: 2px;">⭐</div>
-                <div style="font-weight: 900; color: #facc15; font-size: 1.02rem;">VIP</div>
-                <div style="font-size: 0.72rem; color: #cbd5e1; margin-top: 2px;">Prioritas Match Cepat</div>
-              </div>
-
-              <div class="tier-toggle-card tier-srobot" id="opt-tier-srobot" onclick="setPaidTier('SROBOT')">
-                <div style="font-size: 24px; margin-bottom: 2px;">⚡</div>
-                <div style="font-weight: 900; color: #c084fc; font-size: 1.02rem;">SROBOT</div>
-                <div style="font-size: 0.72rem; color: #cbd5e1; margin-top: 2px;">Potong Antrian Terdepan</div>
-              </div>
+            <div class="tier-toggle-card tier-srobot" id="opt-tier-srobot" onclick="setPaidTier('SROBOT')" style="padding: 9px 10px;">
+              <div style="font-weight: 900; color: #c084fc; font-size: 0.96rem;">⚡ SROBOT</div>
+              <div style="font-size: 0.7rem; color: #cbd5e1; margin-top: 2px;">Antrian Terdepan</div>
             </div>
           </div>
         </div>
 
-        <!-- LANGKAH 2: PILIH KARAKTER (URUT ABJAD A - Z) -->
-        <div id="paid-step-2" class="step-panel" style="display: none;">
-          <!-- Multi-Character Slot Header & Tabs for DUO / TIM -->
-          <div id="paid-mode-banner" style="background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.35); border-radius: 8px; padding: 6px 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; font-weight: 800; color: #fde047;">
-            <span id="paid-mode-banner-text">⚡ Mode: 1vs1</span>
-            <span style="font-size: 0.72rem; color: #cbd5e1; font-weight: 600;">Pilih karakter sesuai slot</span>
-          </div>
-
-          <div class="char-slot-tabs-bar" id="paid-slot-tabs" style="display: none;"></div>
-
-          <div id="paid-tim-flex-bar" style="display: none; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; padding: 4px 10px; margin-bottom: 8px; font-size: 0.75rem; color: #cbd5e1;">
-            <span>Mode Tim: Fleksibel (2 atau 3 Karakter)</span>
-            <button type="button" class="btn btn-xs" id="btn-paid-tim-toggle" onclick="togglePaidTimSlot3()" style="background: rgba(234, 179, 8, 0.2); border: 1px solid #facc15; color: #facc15; border-radius: 4px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">
-              🔄 Gunakan 2 Karakter Saja
-            </button>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">
-              <span>2. Pilih Karakter Naruto (Urut Abjad A - Z):</span>
-              <span id="paid-selected-char-badge" style="color: #facc15; font-weight:800; font-size:0.75rem;"></span>
-            </label>
-            <input type="text" id="paid-char-search" class="form-control"
-              placeholder="🔍 Cari nama karakter..." autocomplete="off"
-              oninput="filterPaidChars()">
-          </div>
-
-          <!-- Quick Alphabet Filter -->
-          <div class="alphabet-filter-bar" id="paid-alpha-bar"></div>
-
-          <!-- Grid Karakter A-Z -->
-          <div class="char-grid-container" id="paid-char-grid"></div>
-          <div id="paid-note-fields"></div>
+        <!-- 2. NAMA TIKTOK -->
+        <div class="form-group">
+          <label class="form-label" for="paid-name-input">
+            <span>2. Nama TikTok / In-Game</span>
+          </label>
+          <input type="text" id="paid-name-input" class="form-control"
+            placeholder="Contoh: @narutofan" autocomplete="off" oninput="onPaidNameInput()">
+          <div id="paid-name-warning" style="display:none; font-size:0.75rem; font-weight:800; color:#fca5a5; background:rgba(239,68,68,0.2); border:1px solid #ef4444; padding:6px 10px; border-radius:6px; margin-top:4px;"></div>
         </div>
 
-        <!-- LANGKAH 3: PILIH JUMLAH MATCH -->
-        <div id="paid-step-3" class="step-panel" style="display: none;">
-          <div class="form-group">
-            <label class="form-label">
-              <span>3. Pilih Jumlah Match yang Diinginkan:</span>
-            </label>
+        <!-- 3. JUMLAH MATCH -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>3. Jumlah Match</span>
+            <span id="paid-price-inline" style="color: #fde047; font-size: 0.76rem; font-weight: 900;">5 Koin / Rp 1.000</span>
+          </label>
+          <div class="match-inline-row">
             <div class="match-buttons-row">
-              <button type="button" class="btn-match-count active" id="btn-pm-1" onclick="setPaidMatches(1)">1 Match</button>
-              <button type="button" class="btn-match-count" id="btn-pm-2" onclick="setPaidMatches(2)">2 Match</button>
-              <button type="button" class="btn-match-count" id="btn-pm-3" onclick="setPaidMatches(3)">3 Match</button>
-              <button type="button" class="btn-match-count" id="btn-pm-5" onclick="setPaidMatches(5)">5 Match</button>
+              <button type="button" class="btn-match-count active" id="btn-pm-1" onclick="setPaidMatches(1)">1x</button>
+              <button type="button" class="btn-match-count" id="btn-pm-2" onclick="setPaidMatches(2)">2x</button>
+              <button type="button" class="btn-match-count" id="btn-pm-3" onclick="setPaidMatches(3)">3x</button>
+              <button type="button" class="btn-match-count" id="btn-pm-5" onclick="setPaidMatches(5)">5x</button>
             </div>
-
             <div class="counter-control-wrap">
               <button type="button" class="btn-counter" onclick="changePaidMatchCounter(-1)">−</button>
               <div class="counter-val-display" id="paid-match-val-display">1</div>
               <button type="button" class="btn-counter" onclick="changePaidMatchCounter(1)">+</button>
             </div>
           </div>
-
         </div>
 
-        <!-- LANGKAH 4: KONFIRMASI PENDAFTARAN -->
-        <div id="paid-step-4" class="step-panel" style="display: none;">
-          <!-- RINGKASAN DATA -->
-          <div class="reg-summary-card">
-            <div style="font-size:0.74rem; font-weight:900; color:#94a3b8; text-transform:uppercase; letter-spacing:0.5px;">Rincian Pendaftaran:</div>
-            <div class="summary-row">
-              <span class="summary-row-label">Mode:</span>
-              <span class="summary-row-val" id="sum-paid-mode" style="color: #38bdf8;">1v1</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Jalur:</span>
-              <span class="summary-row-val" id="sum-paid-tier" style="color: #facc15;">VIP</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Nama TikTok:</span>
-              <span class="summary-row-val" id="sum-paid-name">-</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Karakter:</span>
-              <span class="summary-row-val" id="sum-paid-char">-</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Catatan:</span>
-              <span class="summary-row-val" id="sum-paid-note">-</span>
-            </div>
-            <div class="summary-row">
-              <span class="summary-row-label">Jumlah Match:</span>
-              <span class="summary-row-val" id="sum-paid-matches" style="color: #fde047;">1 Match</span>
-            </div>
+        <!-- 4. PILIH KARAKTER -->
+        <div class="form-group">
+          <div id="paid-mode-banner" style="background: rgba(234, 179, 8, 0.12); border: 1px solid rgba(234, 179, 8, 0.35); border-radius: 8px; padding: 6px 12px; margin-bottom: 6px; display: none; align-items: center; justify-content: space-between; font-size: 0.76rem; font-weight: 800; color: #fde047;">
+            <span id="paid-mode-banner-text">⚡ Mode: 1vs1</span>
           </div>
 
+          <div class="char-slot-tabs-bar" id="paid-slot-tabs" style="display: none;"></div>
+
+          <div id="paid-tim-flex-bar" style="display: none; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; padding: 4px 10px; margin-bottom: 6px; font-size: 0.74rem; color: #cbd5e1;">
+            <span>TIM: 2 atau 3 Karakter</span>
+            <button type="button" class="btn btn-xs" id="btn-paid-tim-toggle" onclick="togglePaidTimSlot3()" style="background: rgba(234, 179, 8, 0.2); border: 1px solid #facc15; color: #facc15; border-radius: 4px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;">
+              Pakai 2 Karakter
+            </button>
+          </div>
+
+          <label class="form-label">
+            <span>4. Pilih Karakter (A - Z)</span>
+            <span id="paid-selected-char-badge" style="color: #facc15; font-weight:800; font-size:0.75rem;"></span>
+          </label>
+          <input type="text" id="paid-char-search" class="form-control"
+            placeholder="🔍 Cari karakter (misal: Naruto, Sasuke...)" autocomplete="off"
+            oninput="filterPaidChars()">
+
+          <div class="alphabet-filter-bar" id="paid-alpha-bar"></div>
+          <div class="char-grid-container" id="paid-char-grid" style="max-height: 210px;"></div>
         </div>
 
+        <!-- 5. CATATAN OPSIONAL -->
+        <div>
+          <button type="button" id="btn-paid-note-toggle" class="btn-note-toggle" onclick="togglePaidNotes()">
+            📝 + Tambah catatan karakter (opsional)
+          </button>
+          <div id="paid-note-wrap" style="display: none; margin-top: 8px;">
+            <div id="paid-note-fields"></div>
+          </div>
+        </div>
       </div>
 
-      <!-- FOOTER NAVIGATION -->
       <div class="koth-modal-footer">
-        <button type="button" class="btn-step-nav btn-step-prev" id="btn-paid-prev" onclick="goToPaidStep(paidCurrentStep - 1)" style="display: none;">
-          ⬅ Kembali
+        <button type="button" class="btn-step-nav btn-step-prev" onclick="closePaidModal()">
+          Batal
         </button>
-        <button type="button" class="btn-step-nav btn-step-next" id="btn-paid-next" onclick="goToPaidStep(paidCurrentStep + 1)">
-          Lanjut ke Pilih Karakter ➜
-        </button>
-        <button type="button" class="btn-step-submit" id="btn-paid-submit" onclick="submitPaidRegistration()" style="display: none;">
-          ✅ KIRIM PENDAFTARAN & TUNGGU APPROVAL
+        <button type="button" class="btn-step-submit" id="btn-paid-submit" onclick="submitPaidRegistration()">
+          ✅ KIRIM PENDAFTARAN
         </button>
       </div>
     </div>
@@ -1094,33 +1033,29 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
   <!-- MODAL STATUS PEMBAYARAN SETELAH PENDAFTARAN -->
   <div id="modal-paid-success" class="koth-modal-backdrop" onclick="if(event.target === this) closePaidSuccessModal()">
-    <div class="koth-modal-box" style="max-width: 440px; text-align: center; padding: 22px 18px;">
-      <div style="font-size: 42px; margin-bottom: 6px;">⏳</div>
-      <h3 style="font-size: 1.2rem; font-weight: 900; color: #facc15; margin-bottom: 4px;">
+    <div class="koth-modal-box" style="max-width: 420px; text-align: center; padding: 20px 18px;">
+      <div style="font-size: 38px; margin-bottom: 4px;">⏳</div>
+      <h3 style="font-size: 1.15rem; font-weight: 900; color: #facc15; margin-bottom: 4px;">
         PENDAFTARAN DICATAT!
       </h3>
-      <p style="font-size: 0.82rem; color: #cbd5e1; margin-bottom: 14px;">
-        Pendaftaran kamu menunggu konfirmasi Host di live stream.
+      <p style="font-size: 0.8rem; color: #cbd5e1; margin-bottom: 12px;">
+        Menunggu konfirmasi Admin di live stream.
       </p>
 
-      <div class="reg-summary-card" style="text-align: left; margin-bottom: 14px;">
+      <div class="reg-summary-card" style="text-align: left; margin-bottom: 12px;">
         <div class="summary-row">
           <span class="summary-row-label">Nama TikTok:</span>
           <span class="summary-row-val" id="suc-p-name">-</span>
         </div>
         <div class="summary-row">
-          <span class="summary-row-label">Mode:</span>
-          <span class="summary-row-val" id="suc-p-mode" style="color: #38bdf8;">1v1</span>
-        </div>
-        <div class="summary-row">
-          <span class="summary-row-label">Jalur:</span>
-          <span class="summary-row-val" id="suc-p-tier" style="color: #facc15;">VIP</span>
+          <span class="summary-row-label">Mode / Jalur:</span>
+          <span class="summary-row-val"><span id="suc-p-mode" style="color: #38bdf8;">1v1</span> • <span id="suc-p-tier" style="color: #facc15;">VIP</span></span>
         </div>
         <div class="summary-row">
           <span class="summary-row-label">Karakter:</span>
           <span class="summary-row-val" id="suc-p-char">-</span>
         </div>
-        <div class="summary-row">
+        <div class="summary-row" id="suc-p-note-row" style="display: none;">
           <span class="summary-row-label">Catatan:</span>
           <span class="summary-row-val" id="suc-p-note">-</span>
         </div>
@@ -1217,7 +1152,6 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     }
 
     // Modal state
-    let paidCurrentStep = 1;
     let paidSelectedTier = 'VIP';
     let paidSlots = [
       { char: null, note: '' },
@@ -1230,6 +1164,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     let paidAlphaFilter = 'ALL';
     let submittedPaidPlayerId = null;
     let paidFormMode = '1v1';
+    let paidNotesExpanded = false;
+    let isSubmittingPaid = false;
 
     function getPaidMode() {
       const mode = String(state.masterMode || '1v1').toUpperCase();
@@ -1270,7 +1206,15 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         if (!note.trim()) return '';
         const charName = slot.char.name;
         return `${charName}: ${note}`;
-      }).filter(Boolean).join(' | ') || '-';
+      }).filter(Boolean).join(' | ') || '';
+    }
+
+    function togglePaidNotes(forceOpen) {
+      paidNotesExpanded = (typeof forceOpen === 'boolean') ? forceOpen : !paidNotesExpanded;
+      const wrap = document.getElementById('paid-note-wrap');
+      const btn = document.getElementById('btn-paid-note-toggle');
+      if (wrap) wrap.style.display = paidNotesExpanded ? 'block' : 'none';
+      if (btn) btn.innerText = paidNotesExpanded ? '📝 − Sembunyikan catatan' : '📝 + Tambah catatan karakter (opsional)';
     }
 
     function renderPaidNoteFields() {
@@ -1283,18 +1227,17 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         const role = getPaidSlotLabel(idx);
         const charName = currentSlot.char ? ` (${currentSlot.char.name})` : '';
         return `
-          <div class="form-group">
-            <label class="form-label" for="paid-note-${idx}">Catatan Slot ${idx + 1} • ${role}${escapeHtml(charName)} (opsional)</label>
-            <textarea id="paid-note-${idx}" class="form-control" rows="2" maxlength="300"
-              placeholder="Catatan untuk karakter slot ${idx + 1}..."
-              oninput="paidSlots[${idx}].note=this.value">${escapeHtml(currentSlot.note || '')}</textarea>
+          <div class="form-group" style="margin-bottom: 6px;">
+            <label class="form-label" for="paid-note-${idx}" style="font-size:0.76rem;">Catatan ${totalSlots > 1 ? `Slot ${idx + 1} • ${role}` : 'Karakter'}${escapeHtml(charName)}</label>
+            <input type="text" id="paid-note-${idx}" class="form-control" maxlength="300" style="padding: 8px 12px; font-size: 0.85rem;"
+              placeholder="Catatan opsional..." value="${escapeHtml(currentSlot.note || '')}"
+              oninput="paidSlots[${idx}].note=this.value">
           </div>
         `;
       }).join('');
     }
 
     function openPaidModal(tier = 'VIP') {
-      paidCurrentStep = 1;
       paidSelectedTier = (tier === 'SROBOT' || tier === 'SB') ? 'SROBOT' : 'VIP';
       paidSlots = [
         { char: null, note: '' },
@@ -1305,11 +1248,18 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       paidTimCount = 3;
       paidMatchCount = 1;
       paidFormMode = getPaidMode();
+      paidAlphaFilter = 'ALL';
+      isSubmittingPaid = false;
+      const btnSubmit = document.getElementById('btn-paid-submit');
+      if (btnSubmit) {
+        btnSubmit.disabled = false;
+        btnSubmit.innerText = '✅ KIRIM PENDAFTARAN';
+      }
 
       document.getElementById('paid-name-input').value = '';
       document.getElementById('paid-name-warning').style.display = 'none';
       document.getElementById('paid-char-search').value = '';
-      paidAlphaFilter = 'ALL';
+      togglePaidNotes(false);
 
       setPaidTier(paidSelectedTier);
       setPaidMatches(1);
@@ -1317,7 +1267,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       renderPaidNoteFields();
       renderPaidSlotTabs();
       renderPaidCharGrid();
-      goToPaidStep(1);
+      const modalBody = document.getElementById('paid-modal-body');
+      if (modalBody) modalBody.scrollTop = 0;
 
       document.getElementById('modal-paid-reg').style.display = 'flex';
       setTimeout(() => {
@@ -1346,6 +1297,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       renderPaidNoteFields();
 
       if (banner) {
+        const bannerWrap = document.getElementById('paid-mode-banner');
+        if (bannerWrap) bannerWrap.style.display = mode === '1v1' ? 'none' : 'flex';
         if (mode === 'DUO') {
           banner.innerText = '⚔️ Mode: DUO (2 Karakter - Leader & Support)';
         } else if (mode === 'TIM') {
@@ -1446,13 +1399,13 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       const modalIcon = document.getElementById('paid-modal-icon');
       const modalTitle = document.getElementById('paid-modal-title');
       if (modalIcon) modalIcon.innerText = (paidSelectedTier === 'VIP') ? '⭐' : '⚡';
-      if (modalTitle) modalTitle.innerText = `PENDAFTARAN TIER ${paidSelectedTier}`;
+      if (modalTitle) modalTitle.innerText = `DAFTAR ${paidSelectedTier}`;
 
       updatePaidPriceDisplay();
     }
 
     function setPaidMatches(count) {
-      paidMatchCount = Math.max(1, parseInt(count) || 1);
+      paidMatchCount = Math.min(20, Math.max(1, parseInt(count) || 1));
       [1, 2, 3, 5].forEach(n => {
         const btn = document.getElementById(`btn-pm-${n}`);
         if (btn) btn.classList.toggle('active', n === paidMatchCount);
@@ -1490,6 +1443,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     function updatePaidPriceDisplay(mode = state.masterMode || '1v1') {
       const activeMode = mode;
       const pr = calculatePaidPrice(paidSelectedTier, activeMode, paidMatchCount);
+      const inlineEl = document.getElementById('paid-price-inline');
+      if (inlineEl) inlineEl.innerText = `${pr.totalCoins} Koin / Rp ${pr.totalRpFormatted}`;
       const coinsEl = document.getElementById('suc-p-coins');
       const rupiahEl = document.getElementById('suc-p-rupiah');
       const coinsMethodEl = document.getElementById('suc-p-coins-method');
@@ -1500,75 +1455,14 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       if (rupiahMethodEl) rupiahMethodEl.innerText = `Rp ${pr.totalRpFormatted}`;
     }
 
-    function goToPaidStep(step) {
-      if (step === 2) {
-        const nameVal = (document.getElementById('paid-name-input').value || '').trim();
-        if (!nameVal) {
-          showPaidWarning('Silakan masukkan nama TikTok kamu terlebih dahulu!');
-          return;
-        }
-        const dup = checkDuplicatePlayer(nameVal, state);
-        if (dup) {
-          showPaidWarning(dup.message);
-          return;
-        }
-        hidePaidWarning();
-        renderPaidSlotTabs();
-      }
-
-      if (step === 3) {
-        const count = getPaidActiveSlotCount();
-        for (let i = 0; i < count; i++) {
-          if (!paidSlots[i].char) {
-            alert(`Silakan pilih karakter untuk Slot ${i + 1} (${getPaidSlotLabel(i)}) terlebih dahulu!`);
-            selectPaidSlot(i);
-            return;
-          }
-        }
-      }
-
-      if (step === 4) {
-        setupPaidStep4();
-      }
-
-      paidCurrentStep = step;
-
-      // Update breadcrumbs
-      for (let i = 1; i <= 4; i++) {
-        const crumb = document.getElementById(`p-crumb-${i}`);
-        if (crumb) {
-          crumb.classList.toggle('active', i === step);
-          crumb.classList.toggle('done', i < step);
-        }
-        const pnl = document.getElementById(`paid-step-${i}`);
-        if (pnl) pnl.style.display = (i === step) ? 'block' : 'none';
-      }
-
-      // Update buttons
-      const btnPrev = document.getElementById('btn-paid-prev');
-      const btnNext = document.getElementById('btn-paid-next');
-      const btnSubmit = document.getElementById('btn-paid-submit');
-
-      btnPrev.style.display = (step > 1) ? 'inline-flex' : 'none';
-
-      if (step < 4) {
-        btnNext.style.display = 'inline-flex';
-        btnSubmit.style.display = 'none';
-        if (step === 1) btnNext.innerText = 'Lanjut: Pilih Karakter ➜';
-        else if (step === 2) btnNext.innerText = 'Lanjut: Jumlah Match ➜';
-        else if (step === 3) btnNext.innerText = 'Lanjut: Konfirmasi ➜';
-      } else {
-        btnNext.style.display = 'none';
-        btnSubmit.style.display = 'inline-flex';
-      }
-    }
-
     function showPaidWarning(msg) {
       const el = document.getElementById('paid-name-warning');
       if (el) {
         el.innerText = msg;
         el.style.display = 'block';
       }
+      const modalBody = document.getElementById('paid-modal-body');
+      if (modalBody) modalBody.scrollTop = 0;
     }
     function hidePaidWarning() {
       const el = document.getElementById('paid-name-warning');
@@ -1714,28 +1608,6 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       alert(`🚫 KARAKTER DIBANNED!\n\nKarakter "${charName}" berstatus BANNED dan tidak dapat dipilih untuk semua tier (Free, VIP, maupun Srobot).`);
     }
 
-    function setupPaidStep4() {
-      const nameVal = (document.getElementById('paid-name-input').value || '').trim();
-      const mode = getPaidMode();
-      const count = getPaidActiveSlotCount();
-      const activeSlots = paidSlots.slice(0, count);
-
-      const charString = activeSlots.map(s => s.char
-        ? (mode === '1v1' ? (s.char.short1v1 || s.char.name) : s.char.name)
-        : '-'
-      ).join(' / ');
-
-      const elMode = document.getElementById('sum-paid-mode');
-      if (elMode) elMode.innerText = (mode === 'DUO' ? 'DUO' : (mode === 'TIM' || mode === 'TRIO' ? `TIM (${count} CHAR)` : '1v1'));
-
-      document.getElementById('sum-paid-tier').innerText = paidSelectedTier;
-      document.getElementById('sum-paid-name').innerText = nameVal;
-      document.getElementById('sum-paid-char').innerText = charString;
-      document.getElementById('sum-paid-note').innerText = getPaidNotesSummary();
-      document.getElementById('sum-paid-matches').innerText = `${paidMatchCount} Match`;
-
-    }
-
     function getSubmittedPaidPlayer() {
       if (!submittedPaidPlayerId || !Array.isArray(state.pendingApprovals)) return null;
       return state.pendingApprovals.find(player => player.id === submittedPaidPlayerId) || null;
@@ -1808,24 +1680,24 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
     // Submit pendaftaran VIP & SROBOT
     async function submitPaidRegistration() {
-      const name = (document.getElementById('paid-name-input').value || '').trim();
+      if (isSubmittingPaid) return;
+      const nameInput = document.getElementById('paid-name-input');
+      const name = (nameInput ? nameInput.value : '').trim();
       if (!name) {
-        alert('Nama TikTok tidak boleh kosong!');
-        goToPaidStep(1);
+        showPaidWarning('Silakan masukkan nama TikTok kamu terlebih dahulu!');
+        if (nameInput) nameInput.focus();
         return;
       }
 
       const count = getPaidActiveSlotCount();
       for (let i = 0; i < count; i++) {
         if (!paidSlots[i].char) {
-          alert(`Karakter untuk Slot ${i + 1} (${getPaidSlotLabel(i)}) belum dipilih!`);
-          goToPaidStep(2);
+          alert(`Karakter${count > 1 ? ` untuk Slot ${i + 1} (${getPaidSlotLabel(i)})` : ''} belum dipilih!`);
           selectPaidSlot(i);
           return;
         }
         if (typeof isCharBanned === 'function' && isCharBanned(paidSlots[i].char)) {
           showBannedAlert(paidSlots[i].char.name);
-          goToPaidStep(2);
           selectPaidSlot(i);
           return;
         }
@@ -1838,7 +1710,6 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
           for (let j = i + 1; j < count; j++) {
             if (typeof isSameBaseCharacter === 'function' && isSameBaseCharacter(paidSlots[i].char, paidSlots[j].char)) {
               alert(`❌ PENDAFTARAN DITOLAK!\n\nSlot ${i + 1} (${paidSlots[i].char.name}) dan Slot ${j + 1} (${paidSlots[j].char.name}) menggunakan karakter yang sama (${getCharBaseName(paidSlots[i].char)}).\n\nMode TIM/DUO tidak mengizinkan karakter yang sama (semua versi).`);
-              goToPaidStep(2);
               return;
             }
           }
@@ -1848,7 +1719,8 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       // 1. Anti double check
       const dup = checkDuplicatePlayer(name, state);
       if (dup) {
-        alert(`❌ PENDAFTARAN DITOLAK!\n\n${dup.message}.`);
+        showPaidWarning(dup.message);
+        if (nameInput) nameInput.focus();
         return;
       }
 
@@ -1857,88 +1729,112 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         const normName = name.toLowerCase();
         const pendingFound = state.pendingApprovals.find(p => (p.name || '').trim().toLowerCase() === normName);
         if (pendingFound) {
-          alert(`❌ PENDAFTARAN DITOLAK!\n\nNama "${name}" sudah terdaftar dan sedang menunggu persetujuan Admin.`);
+          showPaidWarning(`Nama "${name}" sudah terdaftar dan menunggu persetujuan Admin.`);
+          if (nameInput) nameInput.focus();
           return;
         }
       }
 
-      const activeMode = getPaidMode();
-      const activeSlots = paidSlots.slice(0, count);
-      const charNames = activeSlots.map(slot => slot.char.name);
-      const fullChar = activeMode === '1v1'
-        ? (activeSlots[0].char.short1v1 || activeSlots[0].char.name)
-        : charNames.join(' / ');
-      const charNotes = getPaidCharNotes();
+      const btnSubmit = document.getElementById('btn-paid-submit');
+      isSubmittingPaid = true;
+      if (btnSubmit) {
+        btnSubmit.disabled = true;
+        btnSubmit.innerText = '⏳ MENYIMPAN...';
+      }
 
-      // Ambil state terbaru
-      if (window.location.protocol.startsWith('http')) {
-        try {
-          const latestRes = await fetch(getStateApiUrl(), { cache: 'no-store' });
-          if (latestRes.ok) {
-            const latestData = await latestRes.json();
-            if (latestData && typeof latestData === 'object') {
-              state = latestData;
-              sanitizeState(state);
+      try {
+        const activeMode = getPaidMode();
+        const activeSlots = paidSlots.slice(0, count);
+        const charNames = activeSlots.map(slot => slot.char.name);
+        const fullChar = activeMode === '1v1'
+          ? (activeSlots[0].char.short1v1 || activeSlots[0].char.name)
+          : charNames.join(' / ');
+        const charNotes = getPaidCharNotes();
+
+        // Ambil state terbaru
+        if (window.location.protocol.startsWith('http')) {
+          try {
+            const latestRes = await fetch(getStateApiUrl(), { cache: 'no-store' });
+            if (latestRes.ok) {
+              const latestData = await latestRes.json();
+              if (latestData && typeof latestData === 'object') {
+                state = latestData;
+                sanitizeState(state);
+              }
             }
-          }
-        } catch (e) { }
+          } catch (e) { }
+        }
+
+        // Validasi ulang
+        const dupLatest = checkDuplicatePlayer(name, state);
+        if (dupLatest) {
+          showPaidWarning(dupLatest.message);
+          return;
+        }
+
+        const newPlayer = {
+          id: 'pnd_' + Date.now().toString(),
+          name,
+          char: fullChar,
+          charNames,
+          note: '',
+          charNotes,
+          matchesLeft: paidMatchCount,
+          ws: 0,
+          type: paidSelectedTier,
+          ticketMode: activeMode,
+          registeredAt: Date.now(),
+          status: 'PENDING',
+          giftConfirmed: false,
+          paymentMethod: ''
+        };
+
+        if (!Array.isArray(state.pendingApprovals)) state.pendingApprovals = [];
+        state.pendingApprovals.push(newPlayer);
+
+        if (!Array.isArray(state.registeredUsers)) state.registeredUsers = [];
+        if (!state.registeredUsers.includes(name)) state.registeredUsers.push(name);
+
+        const saved = await saveAndBroadcastState({ action: 'register', player: newPlayer });
+        if (!saved) {
+          alert('Pendaftaran gagal disimpan. Silakan coba kembali.');
+          return;
+        }
+        if (saved.player && saved.player.id) newPlayer.id = saved.player.id;
+        submittedPaidPlayerId = newPlayer.id;
+        submittedPaymentToken = saved.paymentToken || '';
+
+        closePaidModal();
+
+        // Show success modal
+        updatePaidPriceDisplay(activeMode);
+        document.getElementById('post-reg-payment-question').style.display = 'block';
+        document.getElementById('post-reg-payment-methods').style.display = 'none';
+        document.getElementById('post-reg-payment-done').style.display = 'none';
+        document.getElementById('post-reg-payment-method-selected').innerText = '';
+        document.getElementById('suc-p-name').innerText = name;
+        document.getElementById('suc-p-tier').innerText = paidSelectedTier;
+        const elSucMode = document.getElementById('suc-p-mode');
+        if (elSucMode) elSucMode.innerText = (activeMode === 'DUO' ? 'DUO' : (activeMode === 'TIM' || activeMode === 'TRIO' ? `TIM (${count} CHAR)` : '1v1'));
+        document.getElementById('suc-p-char').innerText = fullChar;
+        const noteSummary = getPaidNotesSummary();
+        const noteRow = document.getElementById('suc-p-note-row');
+        const noteEl = document.getElementById('suc-p-note');
+        if (noteSummary) {
+          if (noteEl) noteEl.innerText = noteSummary;
+          if (noteRow) noteRow.style.display = 'flex';
+        } else {
+          if (noteRow) noteRow.style.display = 'none';
+        }
+        document.getElementById('suc-p-match').innerText = `${paidMatchCount} Match`;
+        document.getElementById('modal-paid-success').style.display = 'flex';
+      } finally {
+        isSubmittingPaid = false;
+        if (btnSubmit) {
+          btnSubmit.disabled = false;
+          btnSubmit.innerText = '✅ KIRIM PENDAFTARAN';
+        }
       }
-
-      // Validasi ulang
-      const dupLatest = checkDuplicatePlayer(name, state);
-      if (dupLatest) {
-        alert(`❌ PENDAFTARAN DITOLAK!\n\n${dupLatest.message}.`);
-        return;
-      }
-
-      const newPlayer = {
-        id: 'pnd_' + Date.now().toString(),
-        name,
-        char: fullChar,
-        charNames,
-        note: '',
-        charNotes,
-        matchesLeft: paidMatchCount,
-        ws: 0,
-        type: paidSelectedTier,
-        ticketMode: activeMode,
-        registeredAt: Date.now(),
-        status: 'PENDING',
-        giftConfirmed: false,
-        paymentMethod: ''
-      };
-
-      if (!Array.isArray(state.pendingApprovals)) state.pendingApprovals = [];
-      state.pendingApprovals.push(newPlayer);
-
-      if (!Array.isArray(state.registeredUsers)) state.registeredUsers = [];
-      if (!state.registeredUsers.includes(name)) state.registeredUsers.push(name);
-
-      const saved = await saveAndBroadcastState({ action: 'register', player: newPlayer });
-      if (!saved) {
-        alert('Pendaftaran gagal disimpan. Silakan coba kembali.');
-        return;
-      }
-      if (saved.player && saved.player.id) newPlayer.id = saved.player.id;
-      submittedPaidPlayerId = newPlayer.id;
-      submittedPaymentToken = saved.paymentToken || '';
-
-      closePaidModal();
-
-      // Show success modal
-      updatePaidPriceDisplay(activeMode);
-      document.getElementById('post-reg-payment-question').style.display = 'block';
-      document.getElementById('post-reg-payment-methods').style.display = 'none';
-      document.getElementById('post-reg-payment-done').style.display = 'none';
-      document.getElementById('post-reg-payment-method-selected').innerText = '';
-      document.getElementById('suc-p-name').innerText = name;
-      document.getElementById('suc-p-tier').innerText = paidSelectedTier;
-      const elSucMode = document.getElementById('suc-p-mode');
-      if (elSucMode) elSucMode.innerText = (activeMode === 'DUO' ? 'DUO' : (activeMode === 'TIM' || activeMode === 'TRIO' ? `TIM (${count} CHAR)` : '1v1'));
-      document.getElementById('suc-p-char').innerText = fullChar;
-      document.getElementById('suc-p-note').innerText = getPaidNotesSummary();
-      document.getElementById('suc-p-match').innerText = `${paidMatchCount} Match`;
-      document.getElementById('modal-paid-success').style.display = 'flex';
     }
 
     // Helper functions
@@ -2072,6 +1968,7 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       } else {
         if (tickerWrap) tickerWrap.style.display = 'none';
       }
+      updatePaidPriceDisplay();
     }
 
     // Polling MySQL
@@ -2143,12 +2040,12 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
         setInterval(fetchStateFromDb, 2000);
       }
 
-      // Auto open if parameter URL passed
+      // Auto open ONLY if ?tier=VIP or ?tier=SROBOT is explicitly passed in URL
       const urlTier = <?= json_encode($urlTier) ?>;
       const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.has('tier') || urlTier) {
-        const t = (urlParams.get('tier') || urlTier || 'VIP').toUpperCase();
-        openPaidModal(t);
+      const paramTier = (urlParams.get('tier') || urlTier || '').trim().toUpperCase();
+      if (paramTier === 'VIP' || paramTier === 'SROBOT') {
+        openPaidModal(paramTier);
       }
     });
   </script>

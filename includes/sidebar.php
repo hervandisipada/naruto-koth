@@ -313,7 +313,16 @@ $currentRoomKey = $roomKey ?? (function_exists('resolveRoomKey') ? resolveRoomKe
       <?php endif; ?>
     </a>
 
-    <!-- 3. OVERLAY (SUBMENU PORTRAIT & LANDSCAPE) -->
+    <!-- 3. SOCIABUZZ -->
+    <a href="https://sociabuzz.com/herzg/tribe" target="_blank" rel="noopener noreferrer" class="koth-sidebar-link" title="Buka Sociabuzz">
+      <div class="koth-sidebar-link-left">
+        <span class="koth-sidebar-link-icon">💳</span>
+        <span>Sociabuzz</span>
+      </div>
+      <span class="koth-sidebar-sub-meta">↗</span>
+    </a>
+
+    <!-- 4. OVERLAY (SUBMENU PORTRAIT & LANDSCAPE) -->
     <div class="koth-sidebar-group">
       <button type="button" id="koth-overlay-toggle" class="koth-sidebar-link koth-sidebar-toggle <?= ($sidebarActive === 'overlay') ? 'active' : '' ?>" onclick="kothToggleOverlaySubmenu()" aria-expanded="true" aria-controls="koth-overlay-submenu" title="Pilih Tampilan Live Overlay">
         <div class="koth-sidebar-link-left">

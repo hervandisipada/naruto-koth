@@ -30,13 +30,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
   <style>
     :root {
-      --c-white: #F7F7F7;
-      --c-light: #EEEEEE;
-      --c-dark: #393E46;
-      --c-slate: #929AAB;
-      --bg-main: #222831;
-      --bg-panel: rgba(57, 62, 70, 0.96);
-      --border-subtle: #929AAB;
+      --c-white: #F8FAFC;
+      --c-light: #E2E8F0;
+      --c-dark: #1E293B;
+      --c-slate: #94A3B8;
+      --bg-main: #0F141C;
+      --bg-panel: rgba(23, 29, 40, 0.92);
+      --border-subtle: rgba(255, 255, 255, 0.1);
     }
 
     * {
@@ -47,11 +47,13 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
 
     body {
       background-color: var(--bg-main);
+      background-image: radial-gradient(circle at 50% 15%, rgba(34, 197, 94, 0.14), transparent 55%);
       color: var(--c-white);
-      font-family: 'Consolas', 'Courier New', Courier, monospace;
-      padding: 10px;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      padding: 12px;
       margin: 0;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -60,9 +62,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     .app-wrapper {
       width: 100%;
       max-width: 760px;
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     /* TICKER NOTE */
@@ -100,26 +103,39 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     /* HUB PENDAFTARAN UTAMA */
     .hub-card {
       background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 24px 18px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      border-radius: 18px;
+      padding: 28px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       text-align: center;
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
+      justify-content: center;
       gap: 18px;
     }
 
     .hub-header-icon {
-      font-size: 42px;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
       line-height: 1;
-      margin-bottom: 2px;
     }
 
     .hub-title {
-      font-size: 1.35rem;
-      font-weight: 900;
-      letter-spacing: 0.8px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
       color: #ffffff;
       text-transform: uppercase;
     }
@@ -127,25 +143,33 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     .hub-subtitle {
       font-size: 0.85rem;
       color: var(--c-slate);
-      line-height: 1.4;
-      max-width: 520px;
+      line-height: 1.45;
+      max-width: 460px;
       margin: 0 auto;
     }
 
     .hub-mode-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 5px 14px;
-      border-radius: 20px;
-      font-size: 0.76rem;
-      color: #e2e8f0;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
       margin: 0 auto;
+    }
+    .mode-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
     }
     .hub-mode-pill b {
       color: #38bdf8;
+      font-weight: 700;
     }
 
     /* TOMBOL PILIHAN PENDAFTARAN */
@@ -153,39 +177,43 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       display: flex;
       flex-direction: column;
       gap: 12px;
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     .btn-hub-option {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 16px 18px;
-      border-radius: 10px;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 15px 22px;
+      border-radius: 12px;
       text-decoration: none;
       cursor: pointer;
-      border: 2px solid transparent;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      text-align: left;
+      border: none;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+      text-align: center;
       user-select: none;
     }
     .btn-hub-option:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      filter: brightness(1.06);
     }
     .btn-hub-option:active {
-      transform: translateY(0);
+      transform: scale(0.985);
     }
 
     .btn-hub-option.opt-free {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(16, 185, 129, 0.08));
-      border-color: #22c55e;
-      color: #ffffff;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #052e16;
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
     .btn-hub-option.opt-free:hover {
-      background: linear-gradient(135deg, rgba(34, 197, 94, 0.28), rgba(16, 185, 129, 0.16));
-      border-color: #4ade80;
+      box-shadow: 0 12px 28px rgba(34, 197, 94, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.4);
     }
 
     .btn-hub-option.opt-vip {
@@ -265,12 +293,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       overflow-y: auto;
     }
     .koth-modal-box {
-      background: #1e2530;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 12px;
+      background: #161c27;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
       width: 100%;
       max-width: 580px;
-      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -319,11 +347,12 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     .hub-rules-line {
       font-size: 0.8rem;
       color: #cbd5e1;
-      background: rgba(34, 197, 94, 0.1);
-      border: 1px solid rgba(34, 197, 94, 0.3);
-      border-radius: 8px;
-      padding: 9px 14px;
-      max-width: 480px;
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(74, 222, 128, 0.22);
+      border-radius: 10px;
+      padding: 10px 14px;
+      max-width: 420px;
+      width: 100%;
       margin: 0 auto;
       line-height: 1.45;
     }
@@ -331,9 +360,9 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       color: #86efac;
     }
     .hub-footer-link {
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      font-size: 0.8rem;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.82rem;
       color: #94a3b8;
       display: flex;
       align-items: center;
@@ -343,7 +372,10 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     }
     .hub-footer-link a {
       color: #fde047;
-      font-weight: 800;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .hub-footer-link a:hover {
       text-decoration: underline;
     }
 
@@ -744,6 +776,20 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
       color: #ffffff;
       text-align: right;
     }
+    @media (max-width: 640px) {
+      body { padding: 8px; }
+      .hub-card { padding: 20px 14px; }
+      .koth-modal-backdrop { padding: 0; }
+      .koth-modal-box {
+        max-width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: none;
+      }
+      .char-grid-container { min-height: 160px; max-height: none; flex: 1 1 auto; }
+    }
   </style>
 </head>
 
@@ -772,33 +818,30 @@ $appBaseUrl = ($appDir === '' || $appDir === '.') ? '/' : $appDir . '/';
     <!-- MAIN REGISTRATION HUB CARD -->
     <main class="hub-card">
       <div class="hub-header-icon">🍃</div>
-      <h1 class="hub-title" style="color: #4ade80;">PENDAFTARAN FREE</h1>
-      <p class="hub-subtitle">
-        Antrian normal gratis • 1 match per giliran.
-      </p>
+      <div>
+        <h1 class="hub-title" style="color: #4ade80;">Pendaftaran Free</h1>
+        <p class="hub-subtitle" style="margin-top: 4px;">Antrian reguler gratis untuk live match</p>
+      </div>
 
       <div class="hub-mode-pill" id="hub-mode-pill">
+        <span class="mode-dot"></span>
         <span>Mode:</span> <b id="hub-mode-text">1vs1 (SOLO)</b>
       </div>
 
       <div class="hub-rules-line">
-        Syarat: Wajib <b>Follow @herzg1209</b> &amp; <b>Tap-tap Layar</b> saat live • Maks 1x / 30 menit
+        Wajib <b>Follow @herzg1209</b> &amp; <b>Tap-tap Layar</b> • 1 Match (1x / 30 menit)
       </div>
 
-      <div class="hub-buttons-grid" style="max-width: 480px; width: 100%; margin: 0 auto;">
+      <div class="hub-buttons-grid" style="max-width: 380px; width: 100%; margin: 0 auto;">
         <button type="button" class="btn-hub-option opt-free" onclick="openFreeModal()">
-          <div class="btn-hub-icon">🍃</div>
-          <div class="btn-hub-body">
-            <div class="btn-hub-title" style="color: #4ade80;">DAFTAR FREE SEKARANG</div>
-            <div class="btn-hub-desc">Isi nama &amp; pilih karakter langsung</div>
-          </div>
-          <div class="btn-hub-tag tag-free">GRATIS</div>
+          <span>🍃</span>
+          <span>DAFTAR FREE</span>
         </button>
       </div>
 
       <div class="hub-footer-link">
-        <span>⭐ Mau tanpa antri lama?</span>
-        <a href="vip.php">Daftar VIP / SROBOT ➜</a>
+        <span>⭐ Ingin antrian prioritas?</span>
+        <a href="vip.php">Daftar VIP / SROBOT →</a>
       </div>
     </main>
   </div>

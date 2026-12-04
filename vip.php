@@ -34,13 +34,13 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
   <style>
     :root {
-      --c-white: #F7F7F7;
-      --c-light: #EEEEEE;
-      --c-dark: #393E46;
-      --c-slate: #929AAB;
-      --bg-main: #222831;
-      --bg-panel: rgba(57, 62, 70, 0.96);
-      --border-subtle: #929AAB;
+      --c-white: #F8FAFC;
+      --c-light: #E2E8F0;
+      --c-dark: #1E293B;
+      --c-slate: #94A3B8;
+      --bg-main: #0F141C;
+      --bg-panel: rgba(23, 29, 40, 0.92);
+      --border-subtle: rgba(255, 255, 255, 0.1);
     }
 
     * {
@@ -51,11 +51,15 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
     body {
       background-color: var(--bg-main);
+      background-image:
+        radial-gradient(circle at 25% 15%, rgba(234, 179, 8, 0.14), transparent 50%),
+        radial-gradient(circle at 75% 80%, rgba(168, 85, 247, 0.12), transparent 55%);
       color: var(--c-white);
-      font-family: 'Consolas', 'Courier New', Courier, monospace;
-      padding: 10px;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      padding: 12px;
       margin: 0;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -64,9 +68,10 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     .app-wrapper {
       width: 100%;
       max-width: 760px;
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
     /* TICKER NOTE */
@@ -107,26 +112,39 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     /* HUB PENDAFTARAN BERBAYAR */
     .hub-card {
       background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border-subtle);
-      border-radius: 12px;
-      padding: 24px 18px;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+      border-radius: 18px;
+      padding: 28px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       text-align: center;
+      flex: 1 0 auto;
       display: flex;
       flex-direction: column;
+      justify-content: center;
       gap: 18px;
     }
 
     .hub-header-icon {
-      font-size: 42px;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(168, 85, 247, 0.14));
+      border: 1px solid rgba(250, 204, 21, 0.36);
+      box-shadow: 0 8px 24px rgba(234, 179, 8, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
       line-height: 1;
-      margin-bottom: 2px;
     }
 
     .hub-title {
-      font-size: 1.35rem;
-      font-weight: 900;
-      letter-spacing: 0.8px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
       color: #ffffff;
       text-transform: uppercase;
     }
@@ -134,26 +152,35 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     .hub-subtitle {
       font-size: 0.85rem;
       color: var(--c-slate);
-      line-height: 1.4;
-      max-width: 520px;
+      line-height: 1.45;
+      max-width: 460px;
       margin: 0 auto;
     }
 
     .hub-mode-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 5px 14px;
-      border-radius: 20px;
-      font-size: 0.76rem;
-      color: #e2e8f0;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
       margin: 0 auto;
+    }
+
+    .mode-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #facc15;
+      box-shadow: 0 0 8px #facc15;
     }
 
     .hub-mode-pill b {
       color: #facc15;
+      font-weight: 700;
     }
 
     /* TOMBOL PILIHAN BERBAYAR */
@@ -161,53 +188,56 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
       display: flex;
       flex-direction: column;
       gap: 12px;
-      margin-top: 6px;
+      margin-top: 4px;
     }
 
     .btn-hub-option {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      padding: 16px 18px;
-      border-radius: 10px;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 15px 22px;
+      border-radius: 12px;
       text-decoration: none;
       cursor: pointer;
-      border: 2px solid transparent;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      text-align: left;
+      border: none;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+      text-align: center;
       user-select: none;
     }
 
     .btn-hub-option:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+      filter: brightness(1.06);
     }
 
     .btn-hub-option:active {
-      transform: translateY(0);
+      transform: scale(0.985);
     }
 
     .btn-hub-option.opt-vip {
-      background: linear-gradient(135deg, rgba(234, 179, 8, 0.18), rgba(202, 138, 4, 0.08));
-      border-color: #eab308;
-      color: #ffffff;
+      background: linear-gradient(135deg, #facc15, #eab308);
+      color: #1c1917;
+      box-shadow: 0 8px 24px rgba(234, 179, 8, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
     .btn-hub-option.opt-vip:hover {
-      background: linear-gradient(135deg, rgba(234, 179, 8, 0.28), rgba(202, 138, 4, 0.16));
-      border-color: #fde047;
+      box-shadow: 0 12px 28px rgba(234, 179, 8, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.42);
     }
 
     .btn-hub-option.opt-srobot {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(147, 51, 234, 0.1));
-      border-color: #a855f7;
+      background: linear-gradient(135deg, #a855f7, #7e22ce);
       color: #ffffff;
+      box-shadow: 0 8px 24px rgba(168, 85, 247, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
 
     .btn-hub-option.opt-srobot:hover {
-      background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(147, 51, 234, 0.2));
-      border-color: #c084fc;
+      box-shadow: 0 12px 28px rgba(168, 85, 247, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
 
     .btn-hub-icon {
@@ -270,12 +300,12 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     }
 
     .koth-modal-box {
-      background: #1e2530;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 12px;
+      background: #161c27;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
       width: 100%;
       max-width: 600px;
-      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -333,9 +363,9 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
     /* SIMPLE HUB & FORM EXTRAS */
     .hub-footer-link {
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      font-size: 0.8rem;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.82rem;
       color: #94a3b8;
       display: flex;
       align-items: center;
@@ -346,7 +376,11 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
 
     .hub-footer-link a {
       color: #4ade80;
-      font-weight: 800;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .hub-footer-link a:hover {
       text-decoration: underline;
     }
 
@@ -945,6 +979,21 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     .gift-action-link:hover {
       transform: translateY(-1px);
     }
+
+    @media (max-width: 640px) {
+      body { padding: 8px; }
+      .hub-card { padding: 20px 14px; }
+      .koth-modal-backdrop { padding: 0; }
+      .koth-modal-box {
+        max-width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border: none;
+      }
+      .char-grid-container { min-height: 160px; max-height: none; flex: 1 1 auto; }
+    }
   </style>
 </head>
 
@@ -973,39 +1022,32 @@ if ($urlTier !== 'VIP' && $urlTier !== 'SROBOT') {
     <!-- MAIN REGISTRATION HUB CARD -->
     <main class="hub-card">
       <div class="hub-header-icon">⭐</div>
-      <h1 class="hub-title">PENDAFTARAN VIP &amp; SROBOT</h1>
-      <p class="hub-subtitle">
-        Pilih jalur prioritas untuk langsung masuk antrian cepat.
-      </p>
+      <div>
+        <h1 class="hub-title">Pendaftaran Prioritas</h1>
+        <p class="hub-subtitle" style="margin-top: 4px;">Pilih jalur VIP atau SROBOT untuk antrian lebih cepat</p>
+      </div>
 
       <div class="hub-mode-pill" id="hub-mode-pill">
+        <span class="mode-dot"></span>
         <span>Mode:</span> <b id="hub-mode-text">1vs1 (SOLO)</b>
       </div>
 
       <!-- 2 TOMBOL UTAMA BERBAYAR -->
-      <div class="hub-buttons-grid">
+      <div class="hub-buttons-grid" style="max-width: 380px; width: 100%; margin: 4px auto 0;">
         <button type="button" class="btn-hub-option opt-vip" onclick="openPaidModal('VIP')">
-          <div class="btn-hub-icon">⭐</div>
-          <div class="btn-hub-body">
-            <div class="btn-hub-title">DAFTAR VIP</div>
-            <div class="btn-hub-desc">Prioritas match cepat • Bebas pilih match</div>
-          </div>
-          <div class="btn-hub-tag tag-vip">PRIORITAS</div>
+          <span>⭐</span>
+          <span>DAFTAR VIP</span>
         </button>
 
         <button type="button" class="btn-hub-option opt-srobot" onclick="openPaidModal('SROBOT')">
-          <div class="btn-hub-icon">⚡</div>
-          <div class="btn-hub-body">
-            <div class="btn-hub-title">DAFTAR SROBOT</div>
-            <div class="btn-hub-desc">Langsung antrian terdepan • Bebas pilih match</div>
-          </div>
-          <div class="btn-hub-tag tag-srobot">SUPER FAST</div>
+          <span>⚡</span>
+          <span>DAFTAR SROBOT</span>
         </button>
       </div>
 
       <div class="hub-footer-link">
-        <span>🍃 Mau antrian normal gratis?</span>
-        <a href="index.php">Daftar Free Request ➜</a>
+        <span>🍃 Mau jalur gratis?</span>
+        <a href="index.php">Daftar Free Request →</a>
       </div>
     </main>
   </div>

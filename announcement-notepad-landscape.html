@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Info Pendaftaran — Notepad Landscape 1280×536</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --win-chrome: #1c2026;
+      --win-menubar: #202020;
+      --win-editor: #272727;
+      --win-line-hi: #2e2e2e;
+      --win-border: #141414;
+      --win-rule: #404040;
+      --win-text: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      color: var(--win-text);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    .notepad-window {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 1280px;
+      height: 536px;
+      transform-origin: center center;
+      transform: translate(-50%, -50%) scale(var(--frame-scale, 1));
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      overflow: hidden;
+      border: 1px solid #3a3a3a;
+      border-radius: 8px;
+      background: var(--win-editor);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .72);
+    }
+
+    /* 1. TITLE & TAB BAR */
+    .np-titlebar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      height: 30px;
+      padding: 4px 0 0 8px;
+      background: var(--win-chrome);
+      user-select: none;
+    }
+
+    .np-tabs {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .np-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 26px;
+      padding: 0 12px;
+      border-radius: 6px 6px 0 0;
+      background: var(--win-editor);
+      color: var(--win-text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .np-tab-plus {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 22px;
+      margin-bottom: 2px;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .np-win-btns {
+      display: flex;
+      align-items: center;
+      height: 100%;
+    }
+
+    .np-win-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 100%;
+      color: #ffffff;
+      font-size: 12px;
+    }
+
+    /* 2. MENU BAR */
+    .np-menubar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 28px;
+      padding: 0 12px;
+      background: var(--win-menubar);
+      border-bottom: 1px solid var(--win-border);
+      font-size: 13px;
+      color: var(--win-text);
+    }
+
+    .np-menus {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .np-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .np-alert-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .alert-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 8px #4ade80;
+      animation: alertDotPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes alertDotPulse {
+
+      0%,
+      100% {
+        transform: scale(0.85);
+        opacity: 0.6;
+        box-shadow: 0 0 4px rgba(74, 222, 128, .55);
+      }
+
+      50% {
+        transform: scale(1.24);
+        opacity: 1;
+        box-shadow: 0 0 12px #4ade80, 0 0 18px rgba(74, 222, 128, .7);
+      }
+    }
+
+    .alert-on-badge {
+      padding: 0 6px;
+      border-radius: 3px;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 1.3;
+      font-weight: 900;
+    }
+
+    .np-caret {
+      display: inline-block;
+      width: 2px;
+      height: 1.05em;
+      vertical-align: text-bottom;
+      background: #ffffff;
+      animation: npBlink 1.05s steps(1, end) infinite;
+    }
+
+    @keyframes npBlink {
+
+      0%,
+      49% {
+        opacity: 1;
+      }
+
+      50%,
+      100% {
+        opacity: 0;
+      }
+    }
+
+    /* 3. MAIN NOTEPAD BODY */
+    .np-editor {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px 14px 6px;
+      background: var(--win-editor);
+      font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+      color: var(--win-text);
+      overflow: hidden;
+    }
+
+    .np-top-banner {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 3px 8px;
+      background: var(--win-line-hi);
+      border-left: 3px solid #ffffff;
+      font-size: 21px;
+      line-height: 1.15;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .np-intro-line {
+      flex: 0 0 auto;
+      padding: 1px 8px;
+      font-size: 17px;
+      line-height: 1.15;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .np-divider {
+      flex: 0 0 auto;
+      border: 0;
+      border-top: 1px dashed var(--win-rule);
+      margin: 1px 0;
+    }
+
+    .np-columns {
+      min-width: 0;
+      min-height: 0;
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .np-left-col {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 5px;
+      overflow: hidden;
+    }
+
+    .np-block {
+      min-width: 0;
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      padding: 5px 10px;
+      background: rgba(255, 255, 255, .03);
+      border-left: 3px solid #ffffff;
+    }
+
+    .np-block-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 19px;
+      line-height: 1.18;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .np-tag {
+      flex: 0 0 auto;
+      font-weight: 900;
+    }
+
+    .np-block-line {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      font-size: 18px;
+      line-height: 1.18;
+      font-weight: 700;
+      white-space: normal;
+    }
+
+    .np-cmd-inline {
+      flex: 0 0 auto;
+      padding: 0 6px;
+      background: #1b1b1b;
+      border: 1px solid #4a4a4a;
+      border-radius: 3px;
+      font-weight: 900;
+    }
+
+    .np-right-col {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-left: 1px dashed var(--win-rule);
+      padding-left: 16px;
+      overflow: hidden;
+    }
+
+    .np-sec-head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px;
+      border-bottom: 1px solid var(--win-rule);
+      font-size: 20px;
+      line-height: 1.15;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .character-list {
+      min-height: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+      list-style: none;
+      padding: 2px 4px;
+    }
+
+    .character-list li {
+      flex: 0 0 auto;
+      font-size: 21px;
+      line-height: 1.22;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 2px 4px;
+    }
+
+    .character-list li:nth-child(even) {
+      background: rgba(255, 255, 255, .035);
+    }
+
+    .np-banned {
+      flex: 0 0 auto;
+      padding: 3px 6px;
+      border: 1px dashed #ffffff;
+      background: #1c1c1c;
+      font-size: 19px;
+      line-height: 1.15;
+      font-weight: 900;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* BOTTOM TICKER LINE */
+    .np-donate-line {
+      flex: 0 0 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 21px;
+      line-height: 1.18;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .np-marquee-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .donate-content {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      will-change: transform;
+    }
+
+    .marquee-segment {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    /* 4. STATUS BAR */
+    .np-statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 24px;
+      padding: 0 12px;
+      background: var(--win-menubar);
+      border-top: 1px solid var(--win-border);
+      font-size: 12px;
+      color: var(--win-text);
+      white-space: nowrap;
+    }
+
+    .np-status-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="notepad-window" aria-label="Notepad Info Pendaftaran">
+    <!-- Title & Tab Bar -->
+    <div class="np-titlebar">
+      <div class="np-tabs">
+        <div class="np-tab">
+          <span id="np-tab-title">CARA_DAFTAR_SOLO.txt</span>
+          <span aria-hidden="true">×</span>
+        </div>
+        <span class="np-tab-plus" aria-hidden="true">+</span>
+      </div>
+      <div class="np-win-btns" aria-hidden="true">
+        <span class="np-win-btn">─</span>
+        <span class="np-win-btn">□</span>
+        <span class="np-win-btn">×</span>
+      </div>
+    </div>
+
+    <!-- Menu Bar -->
+    <div class="np-menubar">
+      <div class="np-menus" aria-hidden="true">
+        <span>File</span>
+        <span>Edit</span>
+        <span>View</span>
+      </div>
+      <div class="np-meta-right">
+        <span id="mode-badge">MODE: SOLO</span>
+        <span>|</span>
+        <span class="np-alert-inline">
+          <span class="alert-dot" aria-hidden="true"></span>
+          <span>ALERT/MEDIASHARE:</span>
+          <span class="alert-on-badge">ON</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Main Editor Body -->
+    <div class="np-editor">
+      <div class="np-top-banner">
+        <span>WS10 = 10× VIP</span>
+        <span>H4rg4 tertera = 1x naik • !free • !sb • !char</span>
+      </div>
+      <div class="np-intro-line">Di bawah ini adalah cara daftar dan format komentar untuk masuk list antrian:</div>
+
+      <hr class="np-divider">
+
+      <div class="np-columns">
+        <section class="np-left-col" aria-label="Cara mendaftar">
+          <div class="np-block">
+            <div class="np-block-head">
+              <span class="np-tag">[FREE]</span><br>
+              <span>1x = Follow + tap-tap, lalu komen:</span><br>
+              <span class="np-cmd-inline" id="free-cmd">!free 3 NAMA CHAR</span><br>
+            </div>
+            <div class="np-block-line">
+              <span id="free-example">Contoh: !free NARUTO, SASUKE, SAKURA</span>
+            </div>
+          </div>
+
+          <div class="np-block">
+            <div class="np-block-head">
+              <span class="np-tag">[CHAR]</span><br>
+              <span class="np-cmd-inline" id="char-cmd">!char 3 NAMA CHAR</span><br>
+              <span id="char-example">Contoh: !char NARUTO, SASUKE, SAKURA</span><br>
+            </div>
+            <div class="np-block-line">
+              <span>Isi / ganti char saat nama sudah di antrean tapi char masih kosong (berlaku utk semua tier)</span>
+            </div>
+          </div>
+
+          <div class="np-block">
+            <div class="np-block-head">
+              <span class="np-tag">[VIP]</span><br>
+              <span id="vip-price">1x = 10C / 2k Sociabuzz = auto masuk antrian</span>
+            </div>
+          </div>
+
+          <div class="np-block">
+            <div class="np-block-head">
+              <span class="np-tag">[SROBOT]</span><br>
+              <span id="srobot-price">1x = 60C / 12k / 6x VIP</span><br>
+              <span class="np-cmd-inline" id="srobot-cmd">!sb 3 NAMA CHAR</span>
+            </div>
+          </div>
+            </div>
+            <div class="np-block-line">
+              <span>Isi / ganti char saat nama sudah di antrean (berlaku semua tier).</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="np-right-col" aria-label="Daftar karakter VIP dan SROBOT">
+          <div class="np-sec-head">
+            <span>[CHAR VIP / SROBOT]</span>
+            <span>19 Char</span>
+          </div>
+          <ul class="character-list">
+            <li>- Darui (Semua)</li>
+            <li>- Gaara (Boruto)</li>
+            <li>- Guy PDS</li>
+            <li>- Hanzou</li>
+            <li>- Hashirama (Edo Tensei)</li>
+            <li>- Ino (Kecil)</li>
+            <li>- Kabuto Enam Jalan</li>
+            <li>- Kakashi DMS</li>
+            <li>- Kiba (Semua)</li>
+            <li>- Lee (Semua)</li>
+            <li>- Minato (Edo Tensei)</li>
+            <li>- Mitsuki</li>
+            <li>- Raikage Ketiga</li>
+            <li>- Rasa</li>
+            <li>- Sai (Semua)</li>
+            <li>- Sarada (Kanan)</li>
+            <li>- Sasuke Kirin</li>
+            <li>- Sasuke Mangekyo Sharingan</li>
+            <li>- Shisui</li>
+          </ul>
+          <div class="np-banned">CHAR BANNED: KONOHAMARU</div>
+        </section>
+      </div>
+
+      <hr class="np-divider">
+
+      <footer class="np-donate-line" aria-label="Link Sociabuzz atau donasi">
+        <span>D0n4te :</span>
+        <div class="np-marquee-wrap">
+          <span id="donate-text" class="donate-content"> D0n4te di
+            sociabuzz.com/herzg/tribe atau scan barcode di postingan tersemat (tulis @username &amp; char di
+            pesan)<span class="np-caret" aria-hidden="true"></span></span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Status Bar -->
+    <footer class="np-statusbar">
+      <div class="np-status-group">
+        <span>Ln 18, Col 1</span>
+        <span>|</span>
+        <span>Chat: !free • !sb • !char</span>
+      </div>
+      <div class="np-status-group">
+        <span>100%</span>
+        <span>|</span>
+        <span>Windows (CRLF)</span>
+        <span>|</span>
+        <span>UTF-8</span>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const characterList = document.querySelector('.character-list');
+      const pauseDuration = 2000;
+      const speed = 56;
+      let phase = 'start-pause';
+      let phaseStartedAt = null;
+      let startTime = null;
+      let frameId = null;
+
+      const restart = () => {
+        characterList.scrollTop = 0;
+        phase = 'start-pause';
+        phaseStartedAt = null;
+        startTime = null;
+        if (frameId !== null) cancelAnimationFrame(frameId);
+        frameId = requestAnimationFrame(animate);
+      };
+
+      const animate = timestamp => {
+        const maxScroll = characterList.scrollHeight - characterList.clientHeight;
+        if (maxScroll <= 0) {
+          characterList.scrollTop = 0;
+          frameId = null;
+          return;
+        }
+        if (phaseStartedAt === null) phaseStartedAt = timestamp;
+        if (phase === 'start-pause') {
+          if (timestamp - phaseStartedAt >= pauseDuration) {
+            phase = 'scrolling';
+            phaseStartedAt = timestamp;
+            startTime = timestamp;
+          }
+        } else if (phase === 'scrolling') {
+          const distance = ((timestamp - startTime) / 1000) * speed;
+          if (distance >= maxScroll) {
+            characterList.scrollTop = maxScroll;
+            phase = 'bottom-pause';
+            phaseStartedAt = timestamp;
+          } else {
+            characterList.scrollTop = distance;
+          }
+        } else if (timestamp - phaseStartedAt >= pauseDuration) {
+          characterList.scrollTop = 0;
+          phase = 'start-pause';
+          phaseStartedAt = timestamp;
+        }
+        frameId = requestAnimationFrame(animate);
+      };
+
+      window.addEventListener('load', restart);
+      window.addEventListener('resize', restart);
+      restart();
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const container = document.querySelector('.np-marquee-wrap');
+      const wrap = document.getElementById('donate-text');
+      if (!container || !wrap) return;
+
+      const applyMarquee = () => {
+        if (wrap._marqueeAnim) {
+          try { wrap._marqueeAnim.cancel(); } catch (e) { }
+          wrap._marqueeAnim = null;
+        }
+        if (wrap._marqueeFrame !== null && wrap._marqueeFrame !== undefined) {
+          cancelAnimationFrame(wrap._marqueeFrame);
+          wrap._marqueeFrame = null;
+        }
+        wrap.style.transform = 'none';
+
+        const previousSegment = Array.from(wrap.children).find(child => child.classList.contains('marquee-segment'));
+        if (previousSegment) {
+          wrap.innerHTML = previousSegment.innerHTML;
+        }
+
+        wrap.style.removeProperty('display');
+        wrap.style.removeProperty('align-items');
+        wrap.style.removeProperty('flex');
+        wrap.style.removeProperty('gap');
+        wrap.style.removeProperty('width');
+        wrap.style.removeProperty('white-space');
+
+        const availableWidth = container.clientWidth;
+        const diff = wrap.scrollWidth - availableWidth;
+        if (diff <= 3) return;
+
+        const loopGap = Math.max(48, Math.ceil(availableWidth));
+        const segment = document.createElement('span');
+        segment.className = 'marquee-segment';
+        segment.innerHTML = wrap.innerHTML;
+        const copy = segment.cloneNode(true);
+        copy.setAttribute('aria-hidden', 'true');
+
+        wrap.innerHTML = '';
+        wrap.append(segment, copy);
+        wrap.style.display = 'inline-flex';
+        wrap.style.alignItems = 'center';
+        wrap.style.flex = '0 0 auto';
+        wrap.style.gap = `${loopGap}px`;
+        wrap.style.width = 'max-content';
+        wrap.style.whiteSpace = 'nowrap';
+
+        const loopDistance = segment.offsetWidth + loopGap;
+        const dist = -loopDistance;
+        const pauseDuration = 2000;
+        const moveDuration = Math.max(2000, (loopDistance / 90) * 1000);
+        const duration = pauseDuration + moveDuration;
+        const pauseOffset = pauseDuration / duration;
+
+        try {
+          wrap._marqueeAnim = wrap.animate([
+            { transform: 'translateX(0px)', offset: 0 },
+            { transform: 'translateX(0px)', offset: pauseOffset },
+            { transform: `translateX(${dist}px)`, offset: 1 }
+          ], {
+            duration,
+            iterations: Infinity,
+            easing: 'linear'
+          });
+        } catch (err) {
+          let startTime = null;
+          const animateFallback = time => {
+            if (startTime === null) startTime = time;
+            const elapsed = (time - startTime) % duration;
+            const progress = elapsed <= pauseDuration ? 0 : (elapsed - pauseDuration) / moveDuration;
+            wrap.style.transform = `translateX(${dist * progress}px)`;
+            wrap._marqueeFrame = requestAnimationFrame(animateFallback);
+          };
+          wrap._marqueeFrame = requestAnimationFrame(animateFallback);
+        }
+      };
+
+      window.addEventListener('load', applyMarquee);
+      window.addEventListener('resize', applyMarquee);
+      applyMarquee();
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const MODE_PRICING = {
+        solo: {
+          label: 'MODE: SOLO',
+          tab: 'CARA_DAFTAR_SOLO.txt',
+          freeCmd: '!free 3 NAMA CHAR',
+          freeExample: 'Contoh: !free NARUTO, SASUKE, SAKURA',
+          vip: '1x = 10C / 2k Sociabuzz = auto masuk antrian',
+          srobot: '1x = 60C / 12k / 6x VIP',
+          srobotCmd: '!sb 3 NAMA CHAR',
+          charCmd: '!char 3 NAMA CHAR',
+          charExample: 'Contoh: !char NARUTO, SASUKE, SAKURA'
+        },
+        tim: {
+          label: 'MODE: TIM',
+          tab: 'CARA_DAFTAR_TIM.txt',
+          freeCmd: '!free 3 NAMA CHAR',
+          freeExample: 'Contoh: !free NARUTO, SASUKE, SAKURA',
+          vip: '1x = 10C / 2k Sociabuzz = auto masuk antrian',
+          srobot: '1x = 60C / 12k / 6x VIP',
+          srobotCmd: '!sb 3 NAMA CHAR',
+          charCmd: '!char 3 NAMA CHAR',
+          charExample: 'Contoh: !char NARUTO, SASUKE, SAKURA'
+        }
+      };
+
+      const modeBadge = document.getElementById('mode-badge');
+      const tabTitle = document.getElementById('np-tab-title');
+      const freeCmd = document.getElementById('free-cmd');
+      const freeExample = document.getElementById('free-example');
+      const freeCooldownNote = document.getElementById('free-cooldown-note');
+      const vipPrice = document.getElementById('vip-price');
+      const vipCharCmd = document.getElementById('vip-char-cmd');
+      const srobotPrice = document.getElementById('srobot-price');
+      const srobotCmd = document.getElementById('srobot-cmd');
+      const srobotExample = document.getElementById('srobot-example');
+      const charCmd = document.getElementById('char-cmd');
+      const charExample = document.getElementById('char-example');
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const streamKey = urlParams.get('room') || urlParams.get('key') || 'hervandisipada';
+      const mqttTopic = `koth/naruto/${streamKey}`;
+      let lastStateTs = 0;
+
+      const renderModePricing = mode => {
+        const activeMode = mode === 'tim' ? 'tim' : 'solo';
+        const pricing = MODE_PRICING[activeMode];
+        if (modeBadge) modeBadge.textContent = pricing.label;
+        if (tabTitle) tabTitle.textContent = pricing.tab;
+        if (freeCmd) freeCmd.textContent = pricing.freeCmd;
+        if (freeExample) freeExample.textContent = pricing.freeExample;
+        if (vipPrice) vipPrice.textContent = pricing.vip;
+        if (vipCharCmd) vipCharCmd.textContent = pricing.charCmd;
+        if (srobotPrice) srobotPrice.textContent = pricing.srobot;
+        if (srobotCmd) srobotCmd.textContent = pricing.srobotCmd;
+        if (srobotExample) srobotExample.textContent = pricing.srobotExample;
+        if (charCmd) charCmd.textContent = pricing.charCmd;
+        if (charExample) charExample.textContent = pricing.charExample;
+      };
+
+      const renderFreeCooldown = minsValue => {
+        if (!freeCooldownNote) return;
+        const parsed = Number(minsValue);
+        const mins = Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : 15;
+        if (mins <= 0) {
+          freeCooldownNote.style.display = 'none';
+          freeCooldownNote.textContent = '';
+        } else {
+          freeCooldownNote.style.display = '';
+          freeCooldownNote.textContent = `• Ulang ${mins} menit setelah kalah`;
+        }
+      };
+
+      const applyIncomingState = (incoming, { fromStorage = false } = {}) => {
+        if (!incoming || typeof incoming !== 'object') return;
+        const incomingTs = Number(incoming._ts) || 0;
+        if (incomingTs && incomingTs < lastStateTs) return;
+        lastStateTs = incomingTs || Date.now();
+        renderModePricing(incoming.mode);
+        if (incoming.freeCooldownMinutes !== undefined) {
+          renderFreeCooldown(incoming.freeCooldownMinutes);
+        }
+        if (!fromStorage) {
+          try {
+            localStorage.setItem('koth_naruto_state', JSON.stringify(incoming));
+          } catch (err) { }
+        }
+      };
+
+      renderModePricing(urlParams.get('mode'));
+
+      try {
+        const raw = localStorage.getItem('koth_naruto_state');
+        if (raw) applyIncomingState(JSON.parse(raw), { fromStorage: true });
+      } catch (err) { }
+
+      window.addEventListener('storage', event => {
+        if (event.key !== 'koth_naruto_state' || !event.newValue) return;
+        try {
+          applyIncomingState(JSON.parse(event.newValue), { fromStorage: true });
+        } catch (err) { }
+      });
+
+      const isHostedStatic = window.location.hostname.includes('github.io') || window.location.hostname.includes('vercel.app');
+      if (window.location.protocol.startsWith('http') && !isHostedStatic) {
+        fetch('/api/state')
+          .then(res => res.ok ? res.json() : null)
+          .then(data => { if (data) applyIncomingState(data); })
+          .catch(() => { });
+
+        const connectSSE = () => {
+          const evtSource = new EventSource('/api/events');
+          evtSource.onmessage = event => {
+            try {
+              applyIncomingState(JSON.parse(event.data));
+            } catch (err) { }
+          };
+          evtSource.onerror = () => {
+            evtSource.close();
+            setTimeout(connectSSE, 3000);
+          };
+        };
+        connectSSE();
+      }
+
+      if (typeof window.mqtt !== 'undefined') {
+        try {
+          const client = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
+            clientId: `info_np_${Math.random().toString(16).slice(2, 8)}`,
+            clean: true,
+            reconnectPeriod: 2500
+          });
+          client.on('connect', () => {
+            client.subscribe(mqttTopic, { qos: 0 });
+          });
+          client.on('message', (topic, payload) => {
+            try {
+              applyIncomingState(JSON.parse(payload.toString()));
+            } catch (err) { }
+          });
+        } catch (err) { }
+      }
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const updateScale = () => {
+        const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 536;
+        const scale = Math.max(0.1, Math.min(vw / 1280, vh / 536));
+        document.documentElement.style.setProperty('--frame-scale', String(scale));
+      };
+      window.addEventListener('resize', updateScale);
+      window.addEventListener('load', updateScale);
+      updateScale();
+    })();
+  </script>
+</body>
+
+</html>
